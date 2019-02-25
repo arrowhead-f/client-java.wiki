@@ -114,12 +114,75 @@ need the
 [feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common)
 branch to install core and client systems side-by-side.
 
-### Your First Application Systems
+### The Demo Project
 
 We now illustrate the use of the Client Library, using the four basic
-examples from the skeletons but using the library instead. Note that the
-code is available in the Client repository along the library code. Let
-us call this project for "Demo".
+examples from the skeletons but using the library instead. Note that
+code shown here is modified versions of those in the in Client
+repository. Also, for simplicity I will skip the import lines, they
+should be pretty straight forward to add.
+
+Let us call this project for "Demo", the parent `pom.xml`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>eu.arrowhead</groupId>
+  <artifactId>demo</artifactId>
+  <version>4.1.1-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>demo-common</module>
+    <module>consumer</module>
+    <module>provider</module>
+    <module>publisher</module>
+    <module>subscriber</module>
+  </modules>
+
+  <properties>
+    <mvn.compiler.version>3.8.0</mvn.compiler.version>
+    <mvn.compile.target>1.8</mvn.compile.target>
+    <maven.jar.version>3.1.1</maven.jar.version>
+    <maven.dependency.version>3.1.1</maven.dependency.version>
+    <jdeb.version>1.7</jdeb.version>
+    <arrowhead-client-common.version>4.1.1-SNAPSHOT</arrowhead-client-common.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>eu.arrowhead</groupId>
+            <artifactId>arrowhead-client-common</artifactId>
+            <version>${arrowhead-client-common.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>eu.arrowhead</groupId>
+            <artifactId>demo-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <defaultGoal>clean install</defaultGoal>
+    <plugins>
+        <plugin>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>${mvn.compiler.version}</version>
+            <configuration>
+                <source>${mvn.compile.target}</source>
+                <target>${mvn.compile.target}</target>
+            </configuration>
+        </plugin>
+    </plugins>
+    </build>
+</project>
+```
 
 #### The Demo Common
 
@@ -134,31 +197,264 @@ file is pretty straight forward:
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <parent>
-        <artifactId>client</artifactId>
+        <artifactId>demo</artifactId>
         <groupId>eu.arrowhead</groupId>
         <version>4.1.1-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>demo-common</artifactId>
-    
-    <dependencies>
-        <dependency>
-            <groupId>eu.arrowhead</groupId>
-            <artifactId>arrowhead-client-common</artifactId>
-        </dependency>
-    </dependencies>
-
 </project>
 ```
 
-The dependency on `arrowhead-client-common` is optional, in our case
-this is only required because of our model classes uses a feature from
-one of its dependencies (we could have added that one instead).
+Here we add a single class, describing a temperature readout:
 
-![Test](http://www.plantuml.com/plantuml/svg/SyfFKj2rKt3CoKnELR1Io4ZDoSa70000)
+```java
+package eu.arrowhead.demo.model;
+
+public class Temperature {
+  
+  private long timestamp;
+  private double temperature;
+
+  public Temperature() {
+  }
+
+  public Temperature(long timestamp, double temperature) {
+    this.timestamp = timestamp;
+    this.temperature = temperature;
+  }
+
+  public long getTimestamp() {
+    return timestamp;
+  }
+
+  public void setTimestamp(long timestamp) {
+    this.timestamp = timestamp;
+  }
+
+  public double getTemperature() {
+    return temperature;
+  }
+
+  public void setTemperature(double temperature) {
+    this.temperature = temperature;
+  }
+}
+```
 
 #### The Demo Provider
 
+Moving ahead to our first Application system, we first have to define
+the `pom.xml` (again). Here we add dependencies for the client library
+and the demo common library that we just created:
+
+```xml
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <artifactId>demo</artifactId>
+    <groupId>eu.arrowhead</groupId>
+    <version>4.1.1-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>provider</artifactId>
+
+  <dependencies>
+    <dependency>
+      <groupId>eu.arrowhead</groupId>
+      <artifactId>arrowhead-client-common</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>eu.arrowhead</groupId>
+      <artifactId>demo-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>
+```
+
+A provider basically consists of two classes, a main class and a
+resource class. The resource class defines our webservice and should be
+quiet familiar if you are experienced with java webservices:
+
+```java
+package eu.arrowhead.demo.provider;
+
+@Path("temperature")
+@Produces(MediaType.APPLICATION_JSON)
+public class TemperatureResource extends ArrowheadResource {
+
+  public TemperatureResource(ArrowheadHttpServer server) throws ArrowheadException {
+    super(server);
+  }
+
+  @GET
+  public Response get() {
+    Temperature readout = new Temperature(System.currentTimeMillis(), 1);
+    return Response.status(200).entity(readout).build();
+  }
+}
+```
+
+Notes:
+
+1. We need to extend `ArrowheadResource` and provide a matching 
+   constructor, passing the arguments along. While we are not using any
+   of this functionality in this simple example, it is useful for more
+   complicated systems as it allows us to consume services and perform
+   other more complicated tasks in our provider.
+
+2. The `get()` method constructs our dummy temperature response, and 
+   replies to any response.
+   
+3. Security is implicitly added through a security filter in the web
+   server, thus `get()` will only be called on secure clouds if the
+   caller provides a valid token and signature in accordance with the
+   Arrowhead specifications. It is possible to override the security
+   filter when configuring the web server in the main class.
+
+Now, to the main class:
+
+```java
+package eu.arrowhead.demo.provider;
+
+public class ProviderMain extends ArrowheadApplication {
+
+  public ProviderMain(String[] args) throws ArrowheadException {
+    super(args);
+  }
+
+  @Override
+  protected void onStart() throws ArrowheadException {
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties();
+    final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
+            .createFromProperties(securityContext)
+            .addResources(TemperatureResource.class)
+            .addPackages("eu.arrowhead.demo")
+            .start();
+
+    final ServiceRegistryClient registry = ServiceRegistryClient.createFromProperties(securityContext);
+    registry.register(ServiceRegistryEntry.createFromProperties(server));
+  }
+
+  @Override
+  protected void onStop() {
+    
+  }
+  
+  public static void main(String[] args) throws ArrowheadException {
+      new ProviderMain(args).start();
+    }
+
+}
+```
+
+Notes:
+
+1. The main class should inherit from the `ArrowheadApplication` class.
+
+2. Add a matching constructor which just parses the parameters along.
+
+3. Implement the `onStart()` method, this will be called automatically
+   by `ArrowheadApplication` when it is ready for your application
+   system to start:
+   
+   1. Create a security context - you pretty much always need one of
+      these. Notice the use of the static method
+      `createFromProperties()` which constructs the object based on the
+      information in the configuration file (shown below). Many library
+      classes implements these kinds of methods. It is also possible to
+      create them programmically or using another set of properties.
+      
+   2. Create and start the HTTP server, again we use the
+      `createFromProperties()` method, add our temperature resource
+      class, and add the package containing the model classes.
+      
+   3. Finally, we register our new provider in the Service Registry, but
+      constructing a client to it and calling `register()` with the
+      Entry for our system. Everything created from the data in the
+      configuration file.
+
+4. Implement the `onStart()` method. On need to do anything here.
+   Classes inheriting from `ArrowheadServer` will have their `onStop()`
+   methods called automatically, so everything we created and started in
+   `onStart()` will be stopped automatically for us. However, if we
+   started something not from the client library, we should stop that
+   here.
+
+5. Finally, it should provide a main function creating itself and
+   calling `start()` which is an inherited method from
+   `ArrowheadApplication`
+
+The configuration file:
+
+```properties
+# Directories
+cert_dir=config-secure/certificates
+
+# Webserver parameters
+#address=0.0.0.0
+port=8461
+secure=true
+
+# System registry entry parameters
+system_name=provider-demo
+service_name=temperature
+service_uri=temperature
+interfaces=JSON, XML
+service_metadata=unit-celsius
+
+# Key and trust stores
+auth_pub=authorization.pub
+keystore=provider-demo.p12
+keystorepass=123456
+truststore=truststore.p12
+truststorepass=123456
+keypass=123456
+
+# Core systems
+#sr_address=0.0.0.0
+#eh_address=0.0.0.0
+#ca_address=0.0.0.0
+#orch_address=0.0.0.0
+
+# Logging parameters
+#log4j.rootLogger=INFO, CONSOLE
+#log4j.appender.CONSOLE=org.apache.log4j.ConsoleAppender
+#log4j.appender.CONSOLE.target=System.err
+#log4j.appender.CONSOLE.ImmediateFlush=true
+#log4j.appender.CONSOLE.Threshold=debug
+#log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
+#log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %l, %p, %m%n
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
+
+```java
+```
 
 ## Multi-lingual Library Specification 
