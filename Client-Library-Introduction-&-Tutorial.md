@@ -3,49 +3,51 @@ and not tested in any way.**
 
 ## Background: Skeletons version Library
 
-Currently the Arrowhead consortium provides client library skeletons.
-These are stand-alone examples of how to implement an Arrowhead
-application system that communicates with the Arrowhead Core systems.
-The skeletons are intended to be downloaded by application system
-developers, and then modified into a system that fits the their project.
-The positive in this approach is that it allows for maximum flexibility
-as the application system developers can easily change anything in the
-skeletons, and thereby adopt them to their needs.
+Currently the Arrowhead consortium provides client skeletons. These are
+stand-alone code examples of how to implement an Arrowhead application
+system that communicates with the core systems. These skeletons are
+intended to be downloaded by application system developers, and then
+modified to fit their need. This approach allows for maximum flexibility
+as the developers can easily modify anything, thus the skeletons do not
+restrict the possibilities in any way.
 
-However, this also come at a cost. Each time a new application system is
-made these skeletons are essentially copied, leaving numerous cases of
-code duplication in its wake. Now, any good practices in software
+However, using skeletons also come at a cost. Developers make copies of
+these skeletons for every new application system, leaving numerous cases
+of code duplication in their wake. Now, any good practices in software
 development will state that code duplication is bad - or at the very
-least a bad smell that have to be investigated. One of the primary
-reasons being bugs. If a serious security flaw were to be found in these
-skeletons, hundreds of application systems will have to be manually
-updated - mostly likely Arrowhead in a state where many application
-systems has not been updated thus have security issues.
+least a bad smell. One of the primary reasons being bugs. If a serious
+security flaw were to be found in these skeletons, hundreds of
+application systems will have to be manually updated - most likely
+leaving Arrowhead in a state where many application systems have not
+been updated thus still have the security flaw.
 
 The client library is an alternative to the skeletons, proposed to
 reduce code duplication, make it easier to implement application
 systems, and allow the consortium to fix flaws in the client code
-without any actions required by application system developers (well, in
-some cases). Where skeletons are essentially code that are downloaded
-and modified, libraries are _not_ modified and are therefore typically
-distributed in a binary format in addition to the code. Where the
-library reduces code duplication, it also introduces rigidity. Where
-code can easily be modified in a skeleton, a library would have typical
-have to explicit support modifications, for example by allowing
-application system developers to inherit (and thereby override methods)
-or supply listeners to modify the behaviour.
+without any actions required by the application system developers (well,
+in some cases). Where skeletons are code that are downloaded and
+modified, libraries are _not_ modified and are therefore typically
+distributed in a binary format in addition to the code. As a result a
+library can be updated without any modification to application system,
+as long as the API is either left intact or backward compatible.
+ 
+On the plus side, a library reduces code duplication, but it also
+introduces rigidity. Where code can easily be modified in a skeleton, a
+library would have to explicitly support modifications, for example by
+allowing application system developers to inherit (and thereby override
+methods) or supply listeners to modify behaviour.
 
 The client library described below have been designed to simplify the
 develop of application systems, yet make it clear for the developers
-when they are communicating with an Arrowhead Core system, and which
+when they are communicating with an Arrowhead Core system - and which
 one. It will therefore contain a number of classes with names ending in
 with Client, like the OrchestrationClient. These emphasises the
-communication with core system and let the developer apply the theory
-from the generic Arrowhead courses, telling that a consumer should look
-up the provider using the Orchestration core system. The library has
-also been designed to support a wide range of different use cases,
-letting the application system developers tailor its behaviour to their
-needs. However, it has only been tested on a very few use cases so far,
+communication with a core system and let the developer apply generic
+Arrowhead theory, which states that a consumer should look up the
+provider using the Orchestration core system. The library has also been
+designed to support a wide range of different use cases, letting the
+application system developers tailor its behaviour to their needs.
+However, it has only been tested on a very few limited use cases so far,
 and thus please do not hesitate to report missing features or
 inconveniences through
 [GitHub issues](https://github.com/arrowhead-f/client-java/issues).
@@ -57,21 +59,21 @@ repository in the refactored branches, currently
 [feature/refactored+common](https://github.com/arrowhead-f/client-java/tree/feature/refactored+common)
 is the most recent head, which (in contrast to
 [feature/refactored](https://github.com/arrowhead-f/client-java/tree/feature/refactored))
-supports installation of application systems with Debian packages. The
-branch matches with the Core repository branch
+supports installation of application systems with Debian packages. Note,
+that this branch matches with the Core repository branch
 [feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common),
-where the two in common will allow core and client systems to be
+where the two in combination will allow core and client systems to be
 installed side-by-side on the same Debian-based server.
 
 ### Installation
 
-(This guide is written for Linux, for other operating systems you may
-have to adapt some of the commands yourself.)
+*This guide is written for Linux, for other operating systems you may
+have to adapt some of the commands yourself.*
 
 The following procedure describes how application system developers
 should currently download and install the library. For a guide on how to
-do development on the client library (in combination with the core
-system), see:
+develop on the client library (in combination with the core system),
+see:
 [Setting up an Intellij IDEA project for Arrowhead development](https://github.com/arrowhead-f/core-java/wiki/Setting-up-an-Intellij-IDEA-project-for-Arrowhead-development).
 Note that building application systems with Maven (even through IntelliJ
 IDEA) requires the `mvn install` step below.
@@ -114,15 +116,19 @@ need the
 [feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common)
 branch to install core and client systems side-by-side.
 
+When deploying your application systems, install the common packages
+first:
+```bash
+dpkg -i arrowhead-client-common_4.1.1-SNAPSHOT.deb arrowhead-common_4.1.1-SNAPSHOT.deb
+```
+
 ### The Demo Project
 
-We now illustrate the use of the Client Library, using the four basic
-examples from the skeletons but using the library instead. Note that
-code shown here is modified versions of those in the in Client
-repository. Also, for simplicity I will skip the import lines, they
-should be pretty straight forward to add.
-
-Let us call this project for "Demo", the parent `pom.xml`:
+To illustrate the basic use of the Client Library, we can redo the four
+skeleton examples. Note that code shown below is modified versions of
+those in the in Client repository. Also, for simplicity I will skip the
+import lines, but they should be pretty straight forward to add. Let us
+call this project for "Demo", and make a parent `pom.xml` for it:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -186,7 +192,7 @@ Let us call this project for "Demo", the parent `pom.xml`:
 
 #### The Demo Common
 
-Most project will need a module for sharing common classes and
+Most projects will need a module for sharing common classes and
 functionality. For this Demo project we will create a `demo-common`
 package to hold the data model used in the communication. The `pom.xml`
 file is pretty straight forward:
@@ -246,7 +252,7 @@ public class Temperature {
 #### The Demo Provider
 
 Moving ahead to our first Application system, we first have to define
-the `pom.xml` (again). Here we add dependencies for the client library
+the `pom.xml` for it. Here we add dependencies for the client library
 and the demo common library that we just created:
 
 ```xml
@@ -312,8 +318,9 @@ Notes:
 3. Security is implicitly added through a security filter in the web
    server, thus `get()` will only be called on secure clouds if the
    caller provides a valid token and signature in accordance with the
-   Arrowhead specifications. It is possible to override the security
-   filter when configuring the web server in the main class.
+   Arrowhead specification. To change security method, it is possible to
+   override the security filter when configuring the web server in the
+   main class.
 
 Now, to the main class:
 
@@ -366,33 +373,34 @@ Notes:
       `createFromProperties()` which constructs the object based on the
       information in the configuration file (shown below). Many library
       classes implements these kinds of methods. It is also possible to
-      create them programmically or using another set of properties.
+      configure them directly in the code or using another set of
+      properties.
       
    2. Create and start the HTTP server, again we use the
       `createFromProperties()` method, add our temperature resource
       class, and add the package containing the model classes.
       
-   3. Finally, we register our new provider in the Service Registry, but
+   3. Finally, we register our new provider in the Service Registry, by
       constructing a client to it and calling `register()` with the
       Entry for our system. Everything created from the data in the
       configuration file.
 
-4. Implement the `onStart()` method. On need to do anything here.
+4. Implement the `onStart()` method. No need to do anything here.
    Classes inheriting from `ArrowheadServer` will have their `onStop()`
    methods called automatically, so everything we created and started in
    `onStart()` will be stopped automatically for us. However, if we
-   started something not from the client library, we should stop that
+   start something not from the client library, we should stop that
    here.
 
 5. Finally, it should provide a main function creating itself and
    calling `start()` which is an inherited method from
    `ArrowheadApplication`
 
-The configuration file:
+The configuration file `default.conf`:
 
 ```properties
 # Directories
-cert_dir=config-secure/certificates
+cert_dir=config/certificates
 
 # Webserver parameters
 #address=0.0.0.0
@@ -429,6 +437,42 @@ keypass=123456
 #log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
 #log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %l, %p, %m%n
 ```
+
+The configuration file is essentially a Java properties file with a list
+of key/value pairs. Any comment line (starting with `#`) means that the
+client library will use the default value - this are defined in the
+class `ArrowheadProperties`. A quick run through the settings above:
+
+* `cert_dir`: Location of the certificates.
+* `address`, `port`: The webserver will bind to this IP and port.
+* `secure`: Whether to start the system in secure or insecure mode.
+* `system_name`: Name of your system.
+* `service_name`, `service_uri`, `interfaces`, `service_metadata`:
+  Strings for the service registry entry we sent when registering our
+  service.
+* `auth_pub`, `keystore`, `truststore`: Keys and truststore for secure
+  mode.
+* `keystorepass`, `truststorepass`, `keypass`: Passwords for keys and
+  truststore.
+* `sr_address`, `eh_address`, `ca_address`, `orch_address`: Addresses
+  for the core systems.
+* `log4j.*`: Logging parameters.
+
+Note that you can create a file `app.conf` beside `default.conf` to
+override values in the latter. This is useful for avoiding to commit
+passwords and other system specific values to version control systems
+when developing.
+
+Notes on running the provider:
+1. Configuration files will be loaded from the current working directory
+   per default.
+
+2. Use the VM option `-DconfDir=config-insecure` to change the
+   configuration directory to `config-insecure` under the current
+   working directory.
+
+3. Use the program arguments `-daemon` and `-d` to start in daemon and
+   debug mode.
 
 ```java
 ```
