@@ -474,11 +474,145 @@ Notes on running the provider:
 3. Use the program arguments `-daemon` and `-d` to start in daemon and
    debug mode.
 
-```java
+#### The Demo Consumer
+
+The `pom.xml`for the consumer is essentially the same as for the
+provider:
+
+```xml
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <artifactId>demo</artifactId>
+    <groupId>eu.arrowhead</groupId>
+    <version>4.1.1-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>consumer</artifactId>
+
+  <dependencies>
+    <dependency>
+      <groupId>eu.arrowhead</groupId>
+      <artifactId>arrowhead-client-common</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>eu.arrowhead</groupId>
+      <artifactId>demo-common</artifactId>
+    </dependency>
+  </dependencies>
+</project>
 ```
 
+The consumer is just a single main class:
+
 ```java
+package eu.arrowhead.demo.consumer;
+
+class ConsumerMain extends ArrowheadApplication {
+
+    public ConsumerMain(String[] args) throws ArrowheadException {
+        super(args);
+    }
+
+    @Override
+    protected void onStart() {
+        final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+        
+        final ArrowheadSystem me = ArrowheadSystem.createFromProperties();
+        final ServiceRequestForm srf = new ServiceRequestForm.Builder(me)
+            .requestedService("temperature", "json", getProps().isSecure())
+            .metadata(ServiceMetadata.Keys.UNIT, "celsius")
+            .flag(OrchestrationFlags.Flags.OVERRIDE_STORE, true)
+            .flag(OrchestrationFlags.Flags.PING_PROVIDERS, false)
+            .flag(OrchestrationFlags.Flags.METADATA_SEARCH, true)
+            .flag(OrchestrationFlags.Flags.ENABLE_INTER_CLOUD, true)
+            .build();
+        log.info("Service Request payload: " + ArrowheadConverter.json().toString(srf));
+
+        final OrchestrationClient orchestration = OrchestrationClient.createFromProperties(securityContext);
+        final OrchestrationStrategy strategy = new OrchestrationStrategy.Always(orchestration, srf);
+        final HttpClient client = new HttpClient(strategy, securityContext);
+
+        Timer timer = new Timer();
+        TimerTask authTask = new TimerTask() {
+            @Override
+            public void run() {
+                final Response response = client.request(HttpClient.Method.GET);
+                Temperature readout = response.readEntity(Temperature.class);
+                log.info("The indoor temperature is " + readout.getTemperature() + " degrees celsius.");
+            }
+        };
+        timer.schedule(authTask, 2L * 1000L, 8L * 1000L);
+    }
+
+    @Override
+    protected void onStop() {
+
+    }
+
+    public static void main(String[] args) throws ArrowheadException {
+        new ConsumerMain(args).start();
+    }
+}
 ```
+
+1. Like in the provider, we inherit from `ArrowheadApplication`, and
+   implement a matching constructor.
+
+2. In the `onStart()` method:
+
+   1. Again we need a security context.
+   
+   2. For the service request form, we need a `ArrowheadSystem`
+      describing the requester. Again, we can use the
+      `createFromProperties()` method to create this from the properties
+      file.
+      
+   3. The `ServiceRequestForm` is building using the builder pattern,
+      you should check the documentation on orchestration system for the
+      details on the flags.
+      
+   4. We need to send this request to the orchestration system, thus we
+      build a client for it.
+      
+   5. Now, the tricky part is that a local clouds are dynamic, thus
+      application systems may join, leave, and be replaced by others
+      over time. We can therefore not rely on just doing orchestration
+      once, which is why we have to select an orchestration strategy.
+      Currently, there's three to choose from:
+      
+      * `OrchestrationStrategy.Never`: Will never do orchestration, you
+        have to provide details of the service manually. This is mostly
+        used within the core system clients.
+       
+      * `OrchestrationStrategy.Once`: Orchestration will only be done
+        once (when the strategy is constructed). Meaning that subsequent
+        request may fail if the service is no longer available.
+      
+      * `OrchestrationStrategy.Always`: Orchestration will be done at
+        every request made - this might generate extra overhead on your
+        cloud, but you will always be up to date with the current
+        service registry.
+        
+      * Ideally, there should also be an on demand strategy that will
+        only do orchestration on outdated tokens and when a service does
+        not respond. If you create one, please submit it so we can
+        include it in the Client Library.
+        
+   6. To create requests, we create a HTTP client for the temperature 
+      service using the orchestration strategy and security context.
+      
+   7. Now we create a timer task, that regularly performs a GET request
+      against using this client and prints the temperature into the log.
+
+3. The `onStop()`and `main` methods are also the same as in the
+   provider.
+
+The configuration file and run parameters are essentially the same as
+for the provider, but the client does not use the values for the service
+registry entry as we do not register any services in it.
 
 ```java
 ```
