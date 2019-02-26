@@ -881,11 +881,6 @@ First we need to make the demo common module installable, so in its
                                     <prefix>/usr/share/arrowhead/lib/demo</prefix>
                                 </mapper>
                             </data>
-                            <data>
-                                <type>link</type>
-                                <linkName>/usr/share/arrowhead/lib/${project.artifactId}.jar</linkName>
-                                <linkTarget>/usr/share/arrowhead/lib/${project.build.finalName}.jar</linkTarget>
-                            </data>
                         </dataSet>
                     </configuration>
                 </execution>
@@ -894,6 +889,31 @@ First we need to make the demo common module installable, so in its
     </plugins>
 </build>
 ```
+
+1. First `maven-dependency-plugin` copies all our dependencies into the
+   `lib` folder.
+   
+2. Then we use the `jdeb` plugin to generate the install package with
+   the jar file for the demo common module.
+   
+Now, in this simplistic demo project we have no additional dependencies.
+However if we had, these could be added by additional data sections. For
+example if we used PostgreSQL in our project:
+
+```xml
+<data>
+    <type>file</type>
+    <src>${project.build.directory}/lib/postgresql-${postgresql.version}.jar</src>
+    <mapper>
+        <type>perm</type>
+        <prefix>/usr/share/arrowhead/lib/demo</prefix>
+    </mapper>
+</data>
+```
+
+Note that you should install these under
+`/usr/share/arrowhead/lib/PROJECT_NAME` to avoid conflicts with official
+arrowhead packages and other projects.
 
 Then in the directory `src/deb/control` add four files. First `control`
 (you should change the values were appropriate):
@@ -1109,7 +1129,23 @@ In the `pom.xml` for the application system, add a build section:
 </build>
 ```
 
-Create the file `src/deb/arrowhead-demo-provider.service`:
+Notes on the `pom.xml`:
+
+1. In the section for `maven-jar-plugin` you have to add all the
+   libraries you install as part of your own packages. Otherwise, Java
+   will not be able to find these. Also, remember to set a full
+   reference to the main class.
+
+2. Again, `maven-dependency-plugin` and `jdeb` is used to generate the
+   package. Note that we add a service file to start and stop the
+   Arrowhead system using systemd. Again, if you have addition
+   dependencies specifically to this application system, you should add
+   them with additional data section, like described under the `pom.xml`
+   for the common module.
+
+Create the service file `src/deb/arrowhead-demo-provider.service` (if
+you want to install the application system on systems without the core
+systems, you should remove the dependency on the service registry):
 
 ```unit file (systemd)
 [Unit]
@@ -1148,7 +1184,8 @@ Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common, arrow
 Note we added `arrowhead-core-common` here, because we will add auto
 generation of the certificate to the installation scripts below. You can
 remove this dependency, but then you also need to remove the generate
-code from the scripts below.
+code from the scripts below, and the dependency on the service registry
+in the service file above.
 
 Then `postinst`:
 
@@ -1249,7 +1286,12 @@ esac
 exit 0
 ```
 
-And `postrm`:
+In `postinst`, we used the scripts from the core system Debian packages
+to automatically generate a new certificate for the provider system. If
+also write a new configuration file if it does not already exist.
+Finally, we also start the new system.
+
+And `postrm`, where we simply remove what we created:
 
 ```bash
 #!/bin/sh
@@ -1309,7 +1351,7 @@ esac
 exit 0
 ```
 
-Finally `prerm`:
+Finally `prerm`, where we only stop the system before uninstalling it:
 
 ```bash
 #!/bin/sh
@@ -1338,7 +1380,7 @@ esac
 exit 0
 ```
 
-Making the other demo systems installable should be pretty much the same
-as above.
+Making the other demo systems installable should be the same as for the
+provider (with minor modifications).
 
 ## Multi-lingual Library Specification 
