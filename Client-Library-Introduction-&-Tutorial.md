@@ -1,7 +1,7 @@
 **This document is currently a work-in-progress and thus very incomplete
 and not tested in any way.**
 
-## Background: Skeletons version Library
+## Background: Skeletons versus Library
 
 Currently the Arrowhead consortium provides client skeletons. These are
 stand-alone code examples of how to implement an Arrowhead application
