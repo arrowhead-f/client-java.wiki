@@ -155,7 +155,6 @@ call this project for "Demo", and make a parent `pom.xml` for it:
     <mvn.compile.target>1.8</mvn.compile.target>
     <maven.jar.version>3.1.1</maven.jar.version>
     <maven.dependency.version>3.1.1</maven.dependency.version>
-    <jdeb.version>1.7</jdeb.version>
     <arrowhead-client-common.version>4.1.1-SNAPSHOT</arrowhead-client-common.version>
   </properties>
 
@@ -823,5 +822,523 @@ handler should send the events:
 ```properties
 notify_uri=subscriber/notify
 ```
+
+## Installable Application Systems
+
+To add Debian package generation to your application systems, first add
+a jdeb version property to the properties list in your project
+`pom.xml`:
+
+```xml
+<jdeb.version>1.7</jdeb.version>
+```
+
+### Making Demo Common Installable
+
+First we need to make the demo common module installable, so in its
+`pom.xml` add the build section:
+
+```xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>${maven.dependency.version}</version>
+            <executions>
+                <execution>
+                    <id>copy-dependencies</id>
+                    <phase>package</phase>
+                    <goals>
+                        <goal>copy-dependencies</goal>
+                    </goals>
+                    <configuration>
+                        <outputDirectory>${basedir}/target/lib/</outputDirectory>
+                    </configuration>
+                </execution>
+            </executions>
+        </plugin>
+        <plugin>
+            <artifactId>jdeb</artifactId>
+            <groupId>org.vafer</groupId>
+            <version>${jdeb.version}</version>
+            <executions>
+                <execution>
+                    <phase>package</phase>
+                    <goals>
+                        <goal>jdeb</goal>
+                    </goals>
+                    <configuration>
+                        <deb>target/${project.artifactId}_${project.version}.deb</deb>
+                        <verbose>true</verbose>
+                        <controlDir>${basedir}/src/deb/control</controlDir>
+                        <dataSet>
+                            <data>
+                                <type>file</type>
+                                <src>${project.build.directory}/${project.build.finalName}.jar</src>
+                                <mapper>
+                                    <type>perm</type>
+                                    <prefix>/usr/share/arrowhead/lib/rtx</prefix>
+                                </mapper>
+                            </data>
+                            <data>
+                                <type>link</type>
+                                <linkName>/usr/share/arrowhead/lib/${project.artifactId}.jar</linkName>
+                                <linkTarget>/usr/share/arrowhead/lib/${project.build.finalName}.jar</linkTarget>
+                            </data>
+                        </dataSet>
+                    </configuration>
+                </execution>
+            </executions>
+        </plugin>
+    </plugins>
+</build>
+```
+
+Then in the directory `src/deb/control` add four files. First `control`
+(you should change the values were appropriate):
+
+```
+Package: [[name]]
+Version: [[version]]
+Section: contrib/java
+Priority: optional
+Architecture: all
+Maintainer: Your Name <your@email.address>
+Homepage: http://www.arrowhead.eu
+Description: Common library for the library demo
+Distribution: development
+Depends: java-runtime-headless, arrowhead-client-common
+```
+
+Then `postinst`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+case "$1" in
+    configure)
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+And `postrm`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+. /usr/share/debconf/confmodule
+
+case "$1" in
+    purge)
+        AH_CONF_DIR="/etc/arrowhead"
+        AH_SYSTEMS_DIR="${AH_CONF_DIR}/systems"
+
+        rmdir ${AH_SYSTEMS_DIR} 2>/dev/null || true
+        rmdir ${AH_CONF_DIR} 2>/dev/null || true
+        rmdir /var/log/arrowhead 2>/dev/null || true
+
+        db_purge
+
+        if [ -d ${AH_CONF_DIR} ]; then
+            echo "Directory '${AH_CONF_DIR}' is not empty, please remove manually" >&2
+        fi
+    ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    ;;
+
+    *)
+        echo "postrm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+And `preinst`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+case "$1" in
+    install|upgrade)
+    ;;
+
+    abort-upgrade)
+    ;;
+
+    *)
+        echo "preinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+And finally `prerm`:
+```bash
+#!/bin/sh
+
+set -e
+
+case "$1" in
+    remove|upgrade|deconfigure)
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+Now you can run `mvn package` to generate the Debian install package for
+the demo common module.
+
+### Making Demo Provider Installable
+
+In the `pom.xml` for the application system, add a build section:
+
+```xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <version>${maven.jar.version}</version>
+            <configuration>
+                <archive>
+                    <manifestEntries>
+                        <Class-Path>
+                            lib/demo-common/arrowhead-demo-common-${project.version}.jar
+                        </Class-Path>
+                    </manifestEntries>
+                    <manifest>
+                        <addClasspath>true</addClasspath>
+                        <mainClass>eu.arrowhead.demo.provider.ProviderMain</mainClass>
+                        <classpathPrefix>lib/</classpathPrefix>
+                    </manifest>
+                </archive>
+            </configuration>
+        </plugin>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>${maven.dependency.version}</version>
+            <executions>
+                <execution>
+                    <id>copy-dependencies</id>
+                    <phase>package</phase>
+                    <goals>
+                        <goal>copy-dependencies</goal>
+                    </goals>
+                    <configuration>
+                        <outputDirectory>${basedir}/target/lib/</outputDirectory>
+                    </configuration>
+                </execution>
+            </executions>
+        </plugin>
+        <plugin>
+            <artifactId>jdeb</artifactId>
+            <groupId>org.vafer</groupId>
+            <version>${jdeb.version}</version>
+            <executions>
+                <execution>
+                    <phase>package</phase>
+                    <goals>
+                        <goal>jdeb</goal>
+                    </goals>
+                    <configuration>
+                        <deb>target/${project.artifactId}_${project.version}.deb</deb>
+                        <verbose>true</verbose>
+                        <controlDir>${basedir}/src/deb/control</controlDir>
+                        <dataSet>
+                            <data>
+                                <type>file</type>
+                                <src>${project.build.directory}/${project.build.finalName}.jar</src>
+                                <mapper>
+                                    <type>perm</type>
+                                    <prefix>/usr/share/arrowhead</prefix>
+                                    <user>arrowhead</user>
+                                    <filemode>755</filemode>
+                                </mapper>
+                            </data>
+                            <data>
+                                <type>link</type>
+                                <linkName>/usr/share/arrowhead/${project.artifactId}.jar</linkName>
+                                <linkTarget>/usr/share/arrowhead/${project.build.finalName}.jar</linkTarget>
+                            </data>
+                            <data>
+                                <type>file</type>
+                                <src>${project.basedir}/src/deb/arrowhead-demo-provider.service</src>
+                                <mapper>
+                                    <type>perm</type>
+                                    <prefix>/etc/systemd/system</prefix>
+                                    <filemode>664</filemode>
+                                </mapper>
+                            </data>
+                        </dataSet>
+                    </configuration>
+                </execution>
+            </executions>
+        </plugin>
+    </plugins>
+</build>
+```
+
+Create the file `src/deb/arrowhead-demo-provider.service`:
+
+```unit file (systemd)
+[Unit]
+Description=arrowhead-demo-provider
+After=network.target arrowhead-serviceregistry-sql.service
+Requires=arrowhead-serviceregistry-sql.service
+
+[Service]
+WorkingDirectory=/etc/arrowhead/systems/demo-provider
+ExecStart=/usr/bin/java -jar /usr/share/arrowhead/arrowhead-demo-provider.jar -d -daemon
+TimeoutStopSec=5
+Type=simple
+User=arrowhead
+Group=arrowhead
+
+[Install]
+WantedBy=default.target
+```
+
+Again, in the `src/deb/control` directory, we need five files. First
+`control`:
+
+```
+Package: [[name]]
+Version: [[version]]
+Section: contrib/java
+Priority: optional
+Architecture: all
+Maintainer: Your Name <your@email.address>
+Homepage: http://www.arrowhead.eu
+Description: Arrowhead Demo Provider
+Distribution: development
+Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common, arrowhead-core-common, arrowhead-demo-common
+```
+
+Note we added `arrowhead-core-common` here, because we will add auto
+generation of the certificate to the installation scripts below. You can
+remove this dependency, but then you also need to remove the generate
+code from the scripts below.
+
+Then `postinst`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+. /usr/share/debconf/confmodule
+
+SYSTEM_NAME="demo-provider"
+PKG_NAME="arrowhead-demo-provider"
+
+case "$1" in
+    configure)
+        . /usr/share/arrowhead/conf/ahconf.sh
+        SYSTEM_DIR="${AH_SYSTEMS_DIR}/${SYSTEM_NAME}"
+
+        if [ ! -d "${SYSTEM_DIR}" ]; then
+          mkdir -p ${SYSTEM_DIR}
+        fi
+
+        ah_cert_signed_system ${SYSTEM_NAME}
+        ah_cert_export_pub "${AH_SYSTEMS_DIR}/authorization" "authorization" "${SYSTEM_DIR}"
+
+        if [ ! -f "${SYSTEM_DIR}/default.conf" ]; then
+          /bin/cat <<EOF >${SYSTEM_DIR}/default.conf
+# Directories
+cert_dir=.
+
+# Webserver parameters
+address=$(hostname -I | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+port=8461
+secure=true
+
+# System registry entry parameters
+system_name=provider-demo
+service_name=temperature
+service_uri=temperature
+interfaces=JSON, XML
+service_metadata=unit-celsius
+
+# Key and trust stores
+keystorepass=${AH_PASS_CERT}
+truststorepass=${AH_PASS_CERT}
+keypass=${AH_PASS_CERT}
+
+# Core systems
+#sr_address=0.0.0.0
+#eh_address=0.0.0.0
+#ca_address=0.0.0.0
+#orch_address=0.0.0.0
+
+# Logging parameters
+log4j.rootLogger=INFO, DB, FILE, CONSOLE
+
+log4j.appender.DB=org.apache.log4j.jdbc.JDBCAppender
+log4j.appender.DB.URL=jdbc:mysql://127.0.0.1:3306/arrowhead
+log4j.appender.DB.user=arrowhead
+log4j.appender.DB.password=${AH_PASS_DB}
+log4j.appender.DB.sql=INSERT INTO logs(id, date, origin, level, message) VALUES(DEFAULT,'%d{yyyy-MM-dd HH:mm:ss}','%C','%p','%m')
+log4j.appender.DB.layout=org.apache.log4j.PatternLayout
+log4j.logger.org.hibernate=fatal
+
+log4j.appender.FILE=org.apache.log4j.FileAppender
+log4j.appender.FILE.File=/var/log/arrowhead/${SYSTEM_NAME}.log
+log4j.appender.FILE.ImmediateFlush=true
+log4j.appender.FILE.Threshold=debug
+log4j.appender.FILE.Append=false
+log4j.appender.FILE.layout=org.apache.log4j.PatternLayout
+log4j.appender.FILE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %C, %p, %m%n
+
+log4j.appender.CONSOLE=org.apache.log4j.ConsoleAppender
+log4j.appender.CONSOLE.target=System.err
+log4j.appender.CONSOLE.ImmediateFlush=true
+log4j.appender.CONSOLE.Threshold=debug
+log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
+log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}  %p  %-160m  %c{1}.%M(%F:%L)%n
+EOF
+          chown root:arrowhead ${SYSTEM_DIR}/default.conf
+          chmod 640 ${SYSTEM_DIR}/default.conf
+        fi
+
+        echo "Restarting ${PKG_NAME}..." >&2
+        systemctl daemon-reload
+        systemctl restart ${PKG_NAME}.service
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+And `postrm`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+. /usr/share/debconf/confmodule
+
+SYSTEM_NAME="demo-provider"
+
+case "$1" in
+    purge)
+        AH_CONF_DIR="/etc/arrowhead"
+        AH_SYSTEMS_DIR="${AH_CONF_DIR}/systems"
+        SYSTEM_DIR="${AH_SYSTEMS_DIR}/${SYSTEM_NAME}"
+
+        rm -f \
+            /var/log/arrowhead/${SYSTEM_NAME}.log \
+            ${SYSTEM_DIR}/default.conf \
+            ${SYSTEM_DIR}/authorization.pub \
+            ${SYSTEM_DIR}/${SYSTEM_NAME}.p12
+        rmdir ${SYSTEM_DIR} 2>/dev/null || true
+        rmdir /var/log/arrowhead 2>/dev/null || true
+        db_purge
+    ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    ;;
+
+    *)
+        echo "postrm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+And `preinst`:
+
+```bash
+#!/bin/sh
+set -e
+
+case "$1" in
+    install|upgrade)
+    ;;
+
+    abort-upgrade)
+    ;;
+
+    *)
+        echo "preinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+Finally `prerm`:
+
+```bash
+#!/bin/sh
+
+set -e
+
+PKG_NAME="arrowhead-demo-provider"
+
+case "$1" in
+    remove)
+        systemctl stop ${PKG_NAME}.service
+    ;;
+
+    upgrade|deconfigure)
+    ;;
+
+    failed-upgrade)
+    ;;
+
+    *)
+        echo "prerm called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0
+```
+
+Making the other demo systems installable should be pretty much the same
+as above.
 
 ## Multi-lingual Library Specification 
