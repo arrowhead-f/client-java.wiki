@@ -52,7 +52,7 @@ and thus please do not hesitate to report missing features or
 inconveniences through
 [GitHub issues](https://github.com/arrowhead-f/client-java/issues).
 
-## The Client Library
+## Development Repository and Branches
 
 The Client library is developed under the official Arrowhead Client
 repository in the refactored branches, currently
@@ -65,7 +65,7 @@ that this branch matches with the Core repository branch
 where the two in combination will allow core and client systems to be
 installed side-by-side on the same Debian-based server.
 
-### Installation
+## Installation
 
 *This guide is written for Linux, for other operating systems you may
 have to adapt some of the commands yourself.*
@@ -122,7 +122,7 @@ first:
 dpkg -i arrowhead-client-common_4.1.1-SNAPSHOT.deb arrowhead-common_4.1.1-SNAPSHOT.deb
 ```
 
-### The Demo Project
+## The Demo Project
 
 To illustrate the basic use of the Client Library, we can redo the four
 skeleton examples. Note that code shown below is modified versions of
@@ -190,7 +190,7 @@ call this project for "Demo", and make a parent `pom.xml` for it:
 </project>
 ```
 
-#### The Demo Common
+### The Demo Common
 
 Most projects will need a module for sharing common classes and
 functionality. For this Demo project we will create a `demo-common`
@@ -249,7 +249,7 @@ public class Temperature {
 }
 ```
 
-#### The Demo Provider
+### The Demo Provider
 
 Moving ahead to our first Application system, we first have to define
 the `pom.xml` for it. Here we add dependencies for the client library
@@ -474,7 +474,7 @@ Notes on running the provider:
 3. Use the program arguments `-daemon` and `-d` to start in daemon and
    debug mode.
 
-#### The Demo Consumer
+### The Demo Consumer
 
 The `pom.xml`for the consumer is essentially the same as for the
 provider:
@@ -614,7 +614,7 @@ The configuration file and run parameters are essentially the same as
 for the provider, but the client does not use the values for the service
 registry entry as we do not register any services in it.
 
-#### The Demo Publisher
+### The Demo Publisher
 
 Most of the basic elements for constructing application systems with the
 Client Library should be clear now, so I will skip the common elements,
@@ -741,7 +741,7 @@ event_type=hello
   configuration file, and get them with the primitive get methods from
   the `ArrowheadProperties` class.
 
-#### The Demo Subscriber
+### The Demo Subscriber
 
 Events are pushed to a web service, thus our subscriber also need to
 implement a resource class:
