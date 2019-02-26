@@ -878,7 +878,7 @@ First we need to make the demo common module installable, so in its
                                 <src>${project.build.directory}/${project.build.finalName}.jar</src>
                                 <mapper>
                                     <type>perm</type>
-                                    <prefix>/usr/share/arrowhead/lib/rtx</prefix>
+                                    <prefix>/usr/share/arrowhead/lib/demo</prefix>
                                 </mapper>
                             </data>
                             <data>
@@ -1033,7 +1033,7 @@ In the `pom.xml` for the application system, add a build section:
                 <archive>
                     <manifestEntries>
                         <Class-Path>
-                            lib/demo-common/arrowhead-demo-common-${project.version}.jar
+                            lib/demo/arrowhead-demo-common-${project.version}.jar
                         </Class-Path>
                     </manifestEntries>
                     <manifest>
