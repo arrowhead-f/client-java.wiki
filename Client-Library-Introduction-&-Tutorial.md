@@ -614,25 +614,214 @@ The configuration file and run parameters are essentially the same as
 for the provider, but the client does not use the values for the service
 registry entry as we do not register any services in it.
 
-```java
-```
+#### The Demo Publisher
+
+Most of the basic elements for constructing application systems with the
+Client Library should be clear now, so I will skip the common elements,
+and just show the features for making a publisher.
+
+When publishing event to the event handler core system, you have the
+option of receiving feedback on the results. To receive those, create a
+resource class, like in the provider:
 
 ```java
+package eu.arrowhead.client.publisher;
+
+@Path("publisher")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public class PublisherResource extends ArrowheadResource {
+
+  public PublisherResource(ArrowheadHttpServer server) throws ArrowheadException {
+    super(server);
+  }
+
+  @POST
+  @Path("feedback")
+  public Response eventFeedback(Map<String, Boolean> results) {
+    log.info("Event publishing results: " + results.toString());
+    return Response.ok().build();
+  }
+}
+
 ```
 
-```java
-```
+Now this also mean that the main class have to start a web server like
+the provider does:
 
 ```java
+package eu.arrowhead.client.publisher;
+
+class PublisherMain extends ArrowheadApplication {
+  
+  private PublisherMain(String[] args) throws ArrowheadException {
+    super(args);
+  }
+
+  @Override
+  protected void onStart() throws ArrowheadException {
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+    final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
+            .createFromProperties(securityContext)
+            .addResources(PublisherResource.class)
+            .setSecurityFilter(new ArrowheadSecurityFilter())
+            .start();
+
+    final EventHandlerClient eventHandler = EventHandlerClient.createFromProperties(securityContext);
+    
+    final ArrowheadSystem me = ArrowheadSystem.createFromProperties(server);
+    final ArrowheadProperties props = getProps();
+    final String eventType = props.getEventType();
+    final boolean secure = props.isSecure();
+
+    Timer timer = new Timer();
+    TimerTask authTask = new TimerTask() {
+      @Override
+      public void run() {
+        final Event event = new Event(eventType, String.format("Hello %s World", secure ? "secure" : "insecure"));
+        eventHandler.publish(event, me);
+      }
+    };
+    timer.schedule(authTask, 2L * 1000L, 8L * 1000L);
+  }
+
+  @Override
+  protected void onStop() {
+
+  }
+
+  public static void main(String[] args) throws ArrowheadException {
+    new PublisherMain(args).start();
+  }
+}
 ```
 
-```java
+Notes on the publisher main class:
+
+1. Notice the change of security filter when starting the web server.
+   Currently the Event Handler does not use token/signature security, so
+   we have to reduce the security of the server. You should be careful
+   here if you are creating a combined publisher and provider, as this
+   will also reduce security on your provider. In these cases, you can
+   either create your own security filter (inheriting from
+   `ContainerRequestFilter`, `ArrowheadSecurityFilter` or
+   `ArrowheadTokenSignatureSecurityFilter`, or you can start multiple
+   servers of different ports.
+   
+2. Now to send events we need to interact with the event handler, thus
+   we create a client for it.
+   
+3. For each event we need to describe, who the publisher is and which
+   event type we are sending. Also, for the message used here we need to
+   know if we are in secure mode or not. The two latter we get from the
+   configuration file.
+   
+4. The publishing is encapsulated in a timer task to perform it
+   regularly, and consists of constructing an event and publishing it
+   through the event handler client.
+
+The configuration file contains three new entries:
+
+```properties
+# Event parameters
+feedback=true
+feedback_uri=publisher/feedback
+event_type=hello
 ```
 
-```java
-```
+* `feedback` controls whether the event handler client will send the
+  feedback to our system or not.
+  
+* `feedback_uri` the path of the feedback service.
+  
+* `event_type` describes what type of event our system sends. Note that
+  we explicitly have to obtain and use this value, in contrast to the
+  other values which are implicitly used by the `createFromProperties()`
+  methods. You can also add your own custom parameters to the
+  configuration file, and get them with the primitive get methods from
+  the `ArrowheadProperties` class.
+
+#### The Demo Subscriber
+
+Events are pushed to a web service, thus our subscriber also need to
+implement a resource class:
 
 ```java
+package eu.arrowhead.client.subscriber;
+
+@Path("subscriber")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public class SubscriberResource extends ArrowheadResource {
+
+  public SubscriberResource(ArrowheadHttpServer server) throws ArrowheadException {
+    super(server);
+  }
+
+  @POST
+  @Path("notify")
+  public Response receiveEvent(Event event) {
+    log.info("Received new event: " + event.toString());
+    return Response.ok().build();
+  }
+}
+
+```
+
+The main class, which starts the web server for this resource:
+
+```java
+package eu.arrowhead.client.subscriber;
+
+class SubscriberMain extends ArrowheadApplication {
+
+  private SubscriberMain(String[] args) throws ArrowheadException {
+    super(args);
+  }
+
+  @Override
+  protected void onStart() throws ArrowheadException {
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+    final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
+            .createFromProperties(securityContext)
+            .addResources(SubscriberResource.class)
+            .setSecurityFilter(new ArrowheadSecurityFilter())
+            .start();
+
+    final EventHandlerClient eventHandler = EventHandlerClient.createFromProperties(securityContext);
+    final ArrowheadSystem me = ArrowheadSystem.createFromProperties(server);
+    eventHandler.subscribe(getProps().getEventType(), me);
+  }
+
+  @Override
+  protected void onStop() {
+
+  }
+
+  public static void main(String[] args) throws ArrowheadException {
+    new SubscriberMain(args).start();
+  }
+}
+```
+
+Notes on the subscriber main:
+
+1. Like in the publisher, we have to reduce the security. Again, be
+   aware of this if you are using a building a combined publisher and
+   provider.
+   
+2. To subscribe to events we need an event handler client first, and a
+   description of the subscriber.
+
+3. Then we can subscribe to events, notice that we get the type of the
+   configuration file again.
+   
+Beside the already introduced properties the configuration file for the
+subscriber contains one new entry, which describes where the event
+handler should send the events:
+
+```properties
+notify_uri=subscriber/notify
 ```
 
 ## Multi-lingual Library Specification 
