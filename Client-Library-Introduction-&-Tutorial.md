@@ -3,138 +3,128 @@ and not tested in any way.**
 
 ## Background: Skeletons versus Library
 
-Currently the Arrowhead consortium provides client skeletons. These are
-stand-alone code examples of how to implement an Arrowhead application
-system that communicates with the core systems. These skeletons are
-intended to be downloaded by application system developers, and then
-modified to fit their need. This approach allows for maximum flexibility
-as the developers can easily modify anything, thus the skeletons do not
-restrict the possibilities in any way.
+Currently, the Arrowhead consortium provides application system developers with *client
+skeletons*. These are stand-alone code examples of how to implement the communication with
+the [Arrowhead Core Systems](https://github.com/arrowhead-f/core-java). These skeletons are
+intended to be downloaded and then modified to fit the developers' current project. This
+approach allows for maximum flexibility as the developers can easily modify any part of the
+code. Therefore, the skeletons do not restrict the possibilities in any way.
 
-However, using skeletons also come at a cost. Developers make copies of
-these skeletons for every new application system, leaving numerous cases
-of code duplication in their wake. Now, any good practices in software
-development will state that code duplication is bad - or at the very
-least a bad smell. One of the primary reasons being bugs. If a serious
-security flaw were to be found in these skeletons, hundreds of
-application systems will have to be manually updated - most likely
-leaving Arrowhead in a state where many application systems have not
-been updated thus still have the security flaw.
+However, using skeletons also come at a cost, as these developers make copies of the
+skeletons for every new application system made. Numerous cases of code duplication is left
+in their wake, and as any good practices in software development will state, code
+duplication is bad - or at the very least a bad smell. One of the more notable reasons being
+the issue of handling bugs. For example, if we say that serious security one were to be
+found in these skeletons, hundreds of application systems will have to be manually updated
+to fix it - most likely leaving Arrowhead in a state where many application systems have not
+been updated thus will have the security issue.
 
-The client library is an alternative to the skeletons, proposed to
-reduce code duplication, make it easier to implement application
-systems, and allow the consortium to fix flaws in the client code
-without any actions required by the application system developers (well,
-in some cases). Where skeletons are code that are downloaded and
-modified, libraries are _not_ modified and are therefore typically
-distributed in a binary format in addition to the code. As a result a
-library can be updated without any modification to application system,
-as long as the API is either left intact or backward compatible.
+The *client library* is an alternative to the skeletons, proposed to reduce code
+duplication, make it easier to implement application systems, and allow the consortium to
+update the client code without requiring any actions by the application system developers
+(well, in some cases). Where skeletons are code that are downloaded and modified, libraries
+are _not_ modified by the application system developers. They can therefore be distributed
+in a binary format and linked dynamically at runtime. As a result a library can be updated
+without any modification to application system, as long as the API is either left intact or
+backward compatible.
  
-On the plus side, a library reduces code duplication, but it also
-introduces rigidity. Where code can easily be modified in a skeleton, a
-library would have to explicitly support modifications, for example by
-allowing application system developers to inherit (and thereby override
-methods) or supply listeners to modify behaviour.
+On the plus side, a library reduces code duplication, but it also introduces a bit of
+rigidity. Where code can easily be modified in a skeleton, a library would have to
+explicitly support modifications, for example by allowing application system developers to
+inherit (and thereby override methods) or supply listeners to modify behaviour.
 
-The client library described below have been designed to simplify the
-develop of application systems, yet make it clear for the developers
-when they are communicating with an Arrowhead Core system - and which
-one. It will therefore contain a number of classes with names ending in
-with Client, like the OrchestrationClient. These emphasises the
-communication with a core system and let the developer apply generic
-Arrowhead theory, which states that a consumer should look up the
-provider using the Orchestration core system. The library has also been
-designed to support a wide range of different use cases, letting the
-application system developers tailor its behaviour to their needs.
-However, it has only been tested on a very few limited use cases so far,
-and thus please do not hesitate to report missing features or
-inconveniences through
+The client library described below have been designed to simplify the develop of application
+systems, yet make it clear for the developers when they are communicating with an Arrowhead
+Core System - and which one. It will therefore contain a number of classes with names ending
+in with Client, like the OrchestrationClient. These emphasises the communication with a core
+system and let the developer apply generic Arrowhead theory, which states that a consumer
+should look up the provider using the Orchestration core system. The library has also been
+designed to support a wide range of different use cases, letting the application system
+developers tailor its behaviour to their needs. However, it has only been tested on a very
+few limited use cases so far, and thus please do not hesitate to report missing features or
+inconveniences, for example through
 [GitHub issues](https://github.com/arrowhead-f/client-java/issues).
 
 ## Development Repository and Branches
 
-The Client library is developed under the official Arrowhead Client
-repository in the refactored branches, currently
+The Client library is developed under the official Arrowhead Client repository in the
+refactored branches, currently
 [feature/refactored+common](https://github.com/arrowhead-f/client-java/tree/feature/refactored+common)
 is the most recent head, which (in contrast to
 [feature/refactored](https://github.com/arrowhead-f/client-java/tree/feature/refactored))
-supports installation of application systems with Debian packages. Note,
-that this branch matches with the Core repository branch
-[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common),
-where the two in combination will allow core and client systems to be
-installed side-by-side on the same Debian-based server.
+supports installation of application systems with Debian packages. Note, that this branch
+matches with the Core repository branch
+[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common), where the
+two in combination will allow core and client systems to be installed side-by-side on the
+same Debian-based server.
 
 ## Installation
 
-*This guide is written for Linux, for other operating systems you may
-have to adapt some of the commands yourself.*
+*This guide is written for Linux, for other operating systems you may have to adapt some of
+the commands yourself. Also, I assume you are familiar with Git and Maven.*
 
-The following procedure describes how application system developers
-should currently download and install the library. For a guide on how to
-develop on the client library (in combination with the core system),
-see:
+The following procedure describes how application system developers should currently
+download and install the library. For a guide on how to develop on the client library (in
+combination with the core system), see:
 [Setting up an Intellij IDEA project for Arrowhead development](https://github.com/arrowhead-f/core-java/wiki/Setting-up-an-Intellij-IDEA-project-for-Arrowhead-development).
-Note that building application systems with Maven (even through IntelliJ
-IDEA) requires the `mvn install` step below.
+Note that building application systems with Maven (even through IntelliJ IDEA) requires the
+`mvn install` step below.
 
-Currently, no binary packages are provided. Ideally, the Client library
-should be provided within a Maven repository for developers to easily
-include this in their projects - preferably the official one, but
-alternatively in a 3rd party repository by the consortium. However, for
-now, the only way is to download the code and compile it for yourself:
+Currently, no binary packages are provided. Ideally, the Client library should be provided
+within a Maven repository for developers to easily include this in their projects -
+preferably the official one, but alternatively in a 3rd party repository by the consortium.
+However, for now, the only way is to download the code and compile it for yourself:
 
 ```bash
-git clone https://github.com/arrowhead-f/client-java.git
+git clone --depth 1 \
+          --branch feature/refactored+common \
+          https://github.com/arrowhead-f/client-java.git
 cd client-java
 mvn compile
 ```
 
-To include the Client library in other Maven projects, install it into
-your local Maven repository:
+To include the Client library in other Maven projects, install it into your local Maven
+repository:
 
 ```bash
 mvn install
 ```
 
-When generating Debian install packages for your application systems,
-you will also need the packages for the client library. These can be
-generated with:
+When generating Debian install packages for your application systems, you will also need the
+packages for the client library. These can be generated with:
 
 ```bash
 mvn package
 ```
 
-Note, that this will generate both the `arrowhead-common` and the
-`arrowhead-client-common` packages. The `arrowhead-common` package is
-the same as generated for the core systems (assuming you used the
-[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common)
-branch), and thus is only required for systems not already having the
-core systems installed. Clients, build with this client library, should
-work against all (recent) branches of the core systems, you will only
-need the
-[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common)
-branch to install core and client systems side-by-side.
+The packages can be found inside the `target` folder. Note, that this will generate both the
+`arrowhead-common` and the `arrowhead-client-common` packages. The `arrowhead-common`
+package is the same as generated for the core systems (assuming you used the
+[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common) branch), and
+thus is only required for systems not already having the core systems installed. Clients,
+build with this client library, should work against all (recent) branches of the core
+systems, you will only need the
+[feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common) branch to
+install core and client systems side-by-side.
 
-When deploying your application systems, install the common packages
-first:
+When deploying your application systems, install the common packages first:
 ```bash
-dpkg -i arrowhead-client-common_4.1.1-SNAPSHOT.deb arrowhead-common_4.1.1-SNAPSHOT.deb
+dpkg -i arrowhead-client-common_*.deb arrowhead-common_*.deb
 ```
 
 ## The Demo Project
 
-To illustrate the basic use of the Client Library, we can redo the four
-skeleton examples. Note that code shown below is modified versions of
-those in the in Client repository. Also, for simplicity I will skip the
-import lines, but they should be pretty straight forward to add. Let us
-call this project for "Demo", and make a parent `pom.xml` for it:
+To illustrate the basic use of the Client Library, we can redo the four skeleton examples.
+Note that code shown below is modified versions of those in the in Client repository. Also,
+for simplicity I will skip the import lines, but they should be pretty straight forward to
+add. Let us call this project for "Demo", and make a parent `pom.xml` for it:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>eu.arrowhead</groupId>
@@ -143,11 +133,11 @@ call this project for "Demo", and make a parent `pom.xml` for it:
   <packaging>pom</packaging>
 
   <modules>
-    <module>demo-common</module>
-    <module>consumer</module>
-    <module>provider</module>
-    <module>publisher</module>
-    <module>subscriber</module>
+    <module>client-demo-common</module>
+    <module>client-demo-consumer</module>
+    <module>client-demo-provider</module>
+    <module>client-demo-publisher</module>
+    <module>client-demo-subscriber</module>
   </modules>
 
   <properties>
@@ -155,7 +145,7 @@ call this project for "Demo", and make a parent `pom.xml` for it:
     <mvn.compile.target>1.8</mvn.compile.target>
     <maven.jar.version>3.1.1</maven.jar.version>
     <maven.dependency.version>3.1.1</maven.dependency.version>
-    <arrowhead-client-common.version>4.1.1-SNAPSHOT</arrowhead-client-common.version>
+    <arrowhead.version>4.1.1-SNAPSHOT</arrowhead.version>
   </properties>
 
   <dependencyManagement>
@@ -163,7 +153,7 @@ call this project for "Demo", and make a parent `pom.xml` for it:
         <dependency>
             <groupId>eu.arrowhead</groupId>
             <artifactId>arrowhead-client-common</artifactId>
-            <version>${arrowhead-client-common.version}</version>
+            <version>${arrowhead.version}</version>
         </dependency>
         <dependency>
             <groupId>eu.arrowhead</groupId>
@@ -185,30 +175,31 @@ call this project for "Demo", and make a parent `pom.xml` for it:
             </configuration>
         </plugin>
     </plugins>
-    </build>
+  </build>
 </project>
 ```
 
 ### The Demo Common
 
-Most projects will need a module for sharing common classes and
-functionality. For this Demo project we will create a `demo-common`
-package to hold the data model used in the communication. The `pom.xml`
-file is pretty straight forward:
+Most projects will need a module for sharing common classes and functionality. For this Demo
+project we will create a `client-demo-common` package to hold the data model used in the
+communication. The `pom.xml` file is pretty straight forward:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <parent>
-        <artifactId>demo</artifactId>
-        <groupId>eu.arrowhead</groupId>
-        <version>4.1.1-SNAPSHOT</version>
-    </parent>
-    <modelVersion>4.0.0</modelVersion>
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <parent>
+    <artifactId>demo</artifactId>
+    <groupId>eu.arrowhead</groupId>
+    <version>4.1.1-SNAPSHOT</version>
+  </parent>
+  <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>demo-common</artifactId>
+  <groupId>eu.arrowhead.demo</groupId>
+  <artifactId>client-demo-common</artifactId>
 </project>
 ```
 
@@ -250,22 +241,25 @@ public class Temperature {
 
 ### The Demo Provider
 
-Moving ahead to our first Application system, we first have to define
-the `pom.xml` for it. Here we add dependencies for the client library
-and the demo common library that we just created:
+Moving ahead to our first Application system, we first have to define the `pom.xml` for it.
+Here we add dependencies for the client library and the demo common library that we just
+created:
 
 ```xml
-<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
-  <modelVersion>4.0.0</modelVersion>
-
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <parent>
     <artifactId>demo</artifactId>
     <groupId>eu.arrowhead</groupId>
     <version>4.1.1-SNAPSHOT</version>
   </parent>
+  <modelVersion>4.0.0</modelVersion>
 
-  <artifactId>provider</artifactId>
+  <groupId>eu.arrowhead.demo</groupId>
+  <artifactId>client-demo-provider</artifactId>
 
   <dependencies>
     <dependency>
@@ -280,9 +274,9 @@ and the demo common library that we just created:
 </project>
 ```
 
-A provider basically consists of two classes, a main class and a
-resource class. The resource class defines our webservice and should be
-quiet familiar if you are experienced with java webservices:
+A provider basically consists of two classes, a main class and a resource class. The
+resource class defines our webservice and should be quiet familiar if you are experienced
+with java webservices:
 
 ```java
 package eu.arrowhead.demo.provider;
@@ -305,21 +299,18 @@ public class TemperatureResource extends ArrowheadResource {
 
 Notes:
 
-1. We need to extend `ArrowheadResource` and provide a matching 
-   constructor, passing the arguments along. While we are not using any
-   of this functionality in this simple example, it is useful for more
-   complicated systems as it allows us to consume services and perform
+1. We need to extend `ArrowheadResource` and provide a matching constructor, passing the
+   arguments along. While we are not using any of this functionality in this simple example,
+   it is useful for more complicated systems as it allows us to consume services and perform
    other more complicated tasks in our provider.
 
-2. The `get()` method constructs our dummy temperature response, and 
-   replies to any response.
+2. The `get()` method constructs our dummy temperature response, and replies to any
+   requests.
    
-3. Security is implicitly added through a security filter in the web
-   server, thus `get()` will only be called on secure clouds if the
-   caller provides a valid token and signature in accordance with the
-   Arrowhead specification. To change security method, it is possible to
-   override the security filter when configuring the web server in the
-   main class.
+3. Security is implicitly added through a security filter in the web server, thus on secure
+   clouds `get()` will only be called if the caller provides a valid token and signature in
+   accordance with the Arrowhead specification. To change security method, it is possible to
+   override the security filter when configuring the web server in the main class.
 
 Now, to the main class:
 
@@ -334,26 +325,27 @@ public class ProviderMain extends ArrowheadApplication {
 
   @Override
   protected void onStart() throws ArrowheadException {
-    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties();
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext
+        .createFromProperties();
     final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
-            .createFromProperties(securityContext)
-            .addResources(TemperatureResource.class)
-            .addPackages("eu.arrowhead.demo")
-            .start();
+        .createFromProperties(securityContext)
+        .addResources(TemperatureResource.class)
+        .addPackages("eu.arrowhead.demo")
+        .start();
 
-    final ServiceRegistryClient registry = ServiceRegistryClient.createFromProperties(securityContext);
+    final ServiceRegistryClient registry = ServiceRegistryClient
+        .createFromProperties(securityContext);
     registry.register(ServiceRegistryEntry.createFromProperties(server));
   }
 
   @Override
   protected void onStop() {
-    
-  }
-  
-  public static void main(String[] args) throws ArrowheadException {
-      new ProviderMain(args).start();
-    }
 
+  }
+
+  public static void main(String[] args) throws ArrowheadException {
+    new ProviderMain(args).start();
+  }
 }
 ```
 
@@ -363,39 +355,33 @@ Notes:
 
 2. Add a matching constructor which just parses the parameters along.
 
-3. Implement the `onStart()` method, this will be called automatically
-   by `ArrowheadApplication` when it is ready for your application
-   system to start:
+3. Implement the `onStart()` method, this will be called automatically by
+   `ArrowheadApplication` when it is ready for your application system to start:
    
-   1. Create a security context - you pretty much always need one of
-      these. Notice the use of the static method
-      `createFromProperties()` which constructs the object based on the
-      information in the configuration file (shown below). Many library
-      classes implements these kinds of methods. It is also possible to
-      configure them directly in the code or using another set of
-      properties.
+   1. Create a security context - you pretty much always need one of these. Notice the use
+      of the static method `createFromProperties()` which constructs the object based on the
+      information in the configuration file (shown below). Many library classes implements
+      these kinds of methods. It is also possible to configure them directly in the code or
+      using another set of properties.
       
-   2. Create and start the HTTP server, again we use the
-      `createFromProperties()` method, add our temperature resource
-      class, and add the package containing the model classes.
+   2. Create and start the HTTP server, again we use the `createFromProperties()` method,
+      add our temperature resource class, and add the package containing the model classes.
       
-   3. Finally, we register our new provider in the Service Registry, by
-      constructing a client to it and calling `register()` with the
-      Entry for our system. Everything created from the data in the
-      configuration file.
+   3. Finally, we register our new provider in the Service Registry, by constructing a
+      client to it and calling `register()` with the Entry for our system. Everything
+      created from the data in the configuration file.
 
-4. Implement the `onStart()` method. No need to do anything here.
-   Classes inheriting from `ArrowheadServer` will have their `onStop()`
-   methods called automatically, so everything we created and started in
-   `onStart()` will be stopped automatically for us. However, if we
-   start something not from the client library, we should stop that
-   here.
+4. Implement the `onStop()` method. No need to do anything here. Classes inheriting from
+   `ArrowheadServer` will have their `onStop()` methods called automatically. This includes
+   the `ArrowheadGrizzlyHttpServer` instance we just started, as it inherits from
+   `ArrowheadServer` also. However, if we started something not from the client library, we
+   should stop it here.
 
-5. Finally, it should provide a main function creating itself and
-   calling `start()` which is an inherited method from
-   `ArrowheadApplication`
+5. Finally, we add a main method for creating the application and calling `start()`, which
+   is an inherited method from `ArrowheadApplication`
 
-The configuration file `default.conf`:
+The configuration file `default.conf`, from which the create methods fetches the
+information:
 
 ```properties
 # Directories
@@ -415,7 +401,7 @@ service_metadata=unit-celsius
 
 # Key and trust stores
 auth_pub=authorization.pub
-keystore=provider-demo.p12
+keystore=provider-client-demo.p12
 keystorepass=123456
 truststore=truststore.p12
 truststorepass=123456
@@ -437,41 +423,33 @@ keypass=123456
 #log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %l, %p, %m%n
 ```
 
-The configuration file is essentially a Java properties file with a list
-of key/value pairs. Any comment line (starting with `#`) means that the
-client library will use the default value - this are defined in the
-class `ArrowheadProperties`. A quick run through the settings above:
+The configuration file is essentially a Java properties file with a list of key/value pairs.
+Any comment line (starting with `#`) means that the client library will use the default
+value - this are defined in the class `ArrowheadProperties`. A quick run through the
+settings above:
 
 * `cert_dir`: Location of the certificates.
 * `address`, `port`: The webserver will bind to this IP and port.
 * `secure`: Whether to start the system in secure or insecure mode.
 * `system_name`: Name of your system.
-* `service_name`, `service_uri`, `interfaces`, `service_metadata`:
-  Strings for the service registry entry we sent when registering our
-  service.
-* `auth_pub`, `keystore`, `truststore`: Keys and truststore for secure
-  mode.
-* `keystorepass`, `truststorepass`, `keypass`: Passwords for keys and
-  truststore.
-* `sr_address`, `eh_address`, `ca_address`, `orch_address`: Addresses
-  for the core systems.
+* `service_name`, `service_uri`, `interfaces`, `service_metadata`: Strings for the service
+  registry entry we sent when registering our service.
+* `auth_pub`, `keystore`, `truststore`: Keys and truststore for secure mode.
+* `keystorepass`, `truststorepass`, `keypass`: Passwords for keys and truststore.
+* `sr_address`, `eh_address`, `ca_address`, `orch_address`: Addresses of the core systems.
 * `log4j.*`: Logging parameters.
 
-Note that you can create a file `app.conf` beside `default.conf` to
-override values in the latter. This is useful for avoiding to commit
-passwords and other system specific values to version control systems
-when developing.
+Note that you can create a file `app.conf` beside `default.conf` to override values in the
+latter. This is useful for avoiding passwords and other system specific values inversion
+control systems when developing for example.
 
 Notes on running the provider:
-1. Configuration files will be loaded from the current working directory
-   per default.
+1. Configuration files will be loaded from the current working directory per default.
 
-2. Use the VM option `-DconfDir=config-insecure` to change the
-   configuration directory to `config-insecure` under the current
-   working directory.
+2. Use the VM option `-DconfDir=config-insecure` to change the configuration directory to
+   `config-insecure` under the current working directory.
 
-3. Use the program arguments `-daemon` and `-d` to start in daemon and
-   debug mode.
+3. Use the program arguments `-daemon` and `-d` to start in daemon and debug mode.
 
 ### The Demo Consumer
 
@@ -479,8 +457,10 @@ The `pom.xml`for the consumer is essentially the same as for the
 provider:
 
 ```xml
-<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
@@ -517,7 +497,8 @@ class ConsumerMain extends ArrowheadApplication {
 
     @Override
     protected void onStart() {
-        final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+        final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext
+            .createFromProperties(true);
         
         final ArrowheadSystem me = ArrowheadSystem.createFromProperties();
         final ServiceRequestForm srf = new ServiceRequestForm.Builder(me)
@@ -530,8 +511,10 @@ class ConsumerMain extends ArrowheadApplication {
             .build();
         log.info("Service Request payload: " + ArrowheadConverter.json().toString(srf));
 
-        final OrchestrationClient orchestration = OrchestrationClient.createFromProperties(securityContext);
-        final OrchestrationStrategy strategy = new OrchestrationStrategy.Always(orchestration, srf);
+        final OrchestrationClient orchestration = OrchestrationClient
+            .createFromProperties(securityContext);
+        final OrchestrationStrategy strategy = new OrchestrationStrategy
+            .Always(orchestration, srf);
         final HttpClient client = new HttpClient(strategy, securityContext);
 
         Timer timer = new Timer();
@@ -540,7 +523,9 @@ class ConsumerMain extends ArrowheadApplication {
             public void run() {
                 final Response response = client.request(HttpClient.Method.GET);
                 Temperature readout = response.readEntity(Temperature.class);
-                log.info("The indoor temperature is " + readout.getTemperature() + " degrees celsius.");
+                log.info("The indoor temperature is " +
+                         readout.getTemperature() +
+                         " degrees celsius.");
             }
         };
         timer.schedule(authTask, 2L * 1000L, 8L * 1000L);
@@ -659,14 +644,16 @@ class PublisherMain extends ArrowheadApplication {
 
   @Override
   protected void onStart() throws ArrowheadException {
-    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext
+        .createFromProperties(true);
     final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
-            .createFromProperties(securityContext)
-            .addResources(PublisherResource.class)
-            .setSecurityFilter(new ArrowheadSecurityFilter())
-            .start();
+        .createFromProperties(securityContext)
+        .addResources(PublisherResource.class)
+        .setSecurityFilter(new ArrowheadSecurityFilter())
+        .start();
 
-    final EventHandlerClient eventHandler = EventHandlerClient.createFromProperties(securityContext);
+    final EventHandlerClient eventHandler = EventHandlerClient
+        .createFromProperties(securityContext);
     
     final ArrowheadSystem me = ArrowheadSystem.createFromProperties(server);
     final ArrowheadProperties props = getProps();
@@ -677,7 +664,9 @@ class PublisherMain extends ArrowheadApplication {
     TimerTask authTask = new TimerTask() {
       @Override
       public void run() {
-        final Event event = new Event(eventType, String.format("Hello %s World", secure ? "secure" : "insecure"));
+        final Event event = new Event(eventType,
+                                      String.format("Hello %s World",
+                                                    secure ? "secure" : "insecure"));
         eventHandler.publish(event, me);
       }
     };
@@ -780,14 +769,16 @@ class SubscriberMain extends ArrowheadApplication {
 
   @Override
   protected void onStart() throws ArrowheadException {
-    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext.createFromProperties(true);
+    final ArrowheadSecurityContext securityContext = ArrowheadSecurityContext
+        .createFromProperties(true);
     final ArrowheadHttpServer server = ArrowheadGrizzlyHttpServer
             .createFromProperties(securityContext)
             .addResources(SubscriberResource.class)
             .setSecurityFilter(new ArrowheadSecurityFilter())
             .start();
 
-    final EventHandlerClient eventHandler = EventHandlerClient.createFromProperties(securityContext);
+    final EventHandlerClient eventHandler = EventHandlerClient
+        .createFromProperties(securityContext);
     final ArrowheadSystem me = ArrowheadSystem.createFromProperties(server);
     eventHandler.subscribe(getProps().getEventType(), me);
   }
@@ -840,53 +831,53 @@ First we need to make the demo common module installable, so in its
 
 ```xml
 <build>
-    <plugins>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-dependency-plugin</artifactId>
-            <version>${maven.dependency.version}</version>
-            <executions>
-                <execution>
-                    <id>copy-dependencies</id>
-                    <phase>package</phase>
-                    <goals>
-                        <goal>copy-dependencies</goal>
-                    </goals>
-                    <configuration>
-                        <outputDirectory>${basedir}/target/lib/</outputDirectory>
-                    </configuration>
-                </execution>
-            </executions>
-        </plugin>
-        <plugin>
-            <artifactId>jdeb</artifactId>
-            <groupId>org.vafer</groupId>
-            <version>${jdeb.version}</version>
-            <executions>
-                <execution>
-                    <phase>package</phase>
-                    <goals>
-                        <goal>jdeb</goal>
-                    </goals>
-                    <configuration>
-                        <deb>target/${project.artifactId}_${project.version}.deb</deb>
-                        <verbose>true</verbose>
-                        <controlDir>${basedir}/src/deb/control</controlDir>
-                        <dataSet>
-                            <data>
-                                <type>file</type>
-                                <src>${project.build.directory}/${project.build.finalName}.jar</src>
-                                <mapper>
-                                    <type>perm</type>
-                                    <prefix>/usr/share/arrowhead/lib/demo</prefix>
-                                </mapper>
-                            </data>
-                        </dataSet>
-                    </configuration>
-                </execution>
-            </executions>
-        </plugin>
-    </plugins>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-dependency-plugin</artifactId>
+      <version>${maven.dependency.version}</version>
+      <executions>
+        <execution>
+          <id>copy-dependencies</id>
+          <phase>package</phase>
+          <goals>
+            <goal>copy-dependencies</goal>
+          </goals>
+          <configuration>
+            <outputDirectory>${basedir}/target/lib/</outputDirectory>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+    <plugin>
+      <artifactId>jdeb</artifactId>
+      <groupId>org.vafer</groupId>
+      <version>${jdeb.version}</version>
+      <executions>
+        <execution>
+          <phase>package</phase>
+          <goals>
+            <goal>jdeb</goal>
+          </goals>
+          <configuration>
+            <deb>target/${project.artifactId}_${project.version}.deb</deb>
+            <verbose>true</verbose>
+            <controlDir>${basedir}/src/deb/control</controlDir>
+            <dataSet>
+              <data>
+                <type>file</type>
+                <src>${project.build.directory}/${project.build.finalName}.jar</src>
+                <mapper>
+                  <type>perm</type>
+                  <prefix>/usr/share/arrowhead/lib/demo</prefix>
+                </mapper>
+              </data>
+            </dataSet>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
 </build>
 ```
 
@@ -902,12 +893,12 @@ example if we used PostgreSQL in our project:
 
 ```xml
 <data>
-    <type>file</type>
-    <src>${project.build.directory}/lib/postgresql-${postgresql.version}.jar</src>
-    <mapper>
-        <type>perm</type>
-        <prefix>/usr/share/arrowhead/lib/demo</prefix>
-    </mapper>
+  <type>file</type>
+  <src>${project.build.directory}/lib/postgresql-${postgresql.version}.jar</src>
+  <mapper>
+    <type>perm</type>
+    <prefix>/usr/share/arrowhead/lib/demo</prefix>
+  </mapper>
 </data>
 ```
 
@@ -1044,88 +1035,88 @@ In the `pom.xml` for the application system, add a build section:
 
 ```xml
 <build>
-    <plugins>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-jar-plugin</artifactId>
-            <version>${maven.jar.version}</version>
-            <configuration>
-                <archive>
-                    <manifestEntries>
-                        <Class-Path>
-                            lib/demo/arrowhead-demo-common-${project.version}.jar
-                        </Class-Path>
-                    </manifestEntries>
-                    <manifest>
-                        <addClasspath>true</addClasspath>
-                        <mainClass>eu.arrowhead.demo.provider.ProviderMain</mainClass>
-                        <classpathPrefix>lib/</classpathPrefix>
-                    </manifest>
-                </archive>
-            </configuration>
-        </plugin>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-dependency-plugin</artifactId>
-            <version>${maven.dependency.version}</version>
-            <executions>
-                <execution>
-                    <id>copy-dependencies</id>
-                    <phase>package</phase>
-                    <goals>
-                        <goal>copy-dependencies</goal>
-                    </goals>
-                    <configuration>
-                        <outputDirectory>${basedir}/target/lib/</outputDirectory>
-                    </configuration>
-                </execution>
-            </executions>
-        </plugin>
-        <plugin>
-            <artifactId>jdeb</artifactId>
-            <groupId>org.vafer</groupId>
-            <version>${jdeb.version}</version>
-            <executions>
-                <execution>
-                    <phase>package</phase>
-                    <goals>
-                        <goal>jdeb</goal>
-                    </goals>
-                    <configuration>
-                        <deb>target/${project.artifactId}_${project.version}.deb</deb>
-                        <verbose>true</verbose>
-                        <controlDir>${basedir}/src/deb/control</controlDir>
-                        <dataSet>
-                            <data>
-                                <type>file</type>
-                                <src>${project.build.directory}/${project.build.finalName}.jar</src>
-                                <mapper>
-                                    <type>perm</type>
-                                    <prefix>/usr/share/arrowhead</prefix>
-                                    <user>arrowhead</user>
-                                    <filemode>755</filemode>
-                                </mapper>
-                            </data>
-                            <data>
-                                <type>link</type>
-                                <linkName>/usr/share/arrowhead/${project.artifactId}.jar</linkName>
-                                <linkTarget>/usr/share/arrowhead/${project.build.finalName}.jar</linkTarget>
-                            </data>
-                            <data>
-                                <type>file</type>
-                                <src>${project.basedir}/src/deb/arrowhead-demo-provider.service</src>
-                                <mapper>
-                                    <type>perm</type>
-                                    <prefix>/etc/systemd/system</prefix>
-                                    <filemode>664</filemode>
-                                </mapper>
-                            </data>
-                        </dataSet>
-                    </configuration>
-                </execution>
-            </executions>
-        </plugin>
-    </plugins>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-jar-plugin</artifactId>
+      <version>${maven.jar.version}</version>
+      <configuration>
+        <archive>
+          <manifestEntries>
+            <Class-Path>
+              lib/demo/arrowhead-demo-common-${project.version}.jar
+            </Class-Path>
+          </manifestEntries>
+          <manifest>
+            <addClasspath>true</addClasspath>
+            <mainClass>eu.arrowhead.demo.provider.ProviderMain</mainClass>
+            <classpathPrefix>lib/</classpathPrefix>
+          </manifest>
+        </archive>
+      </configuration>
+    </plugin>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-dependency-plugin</artifactId>
+      <version>${maven.dependency.version}</version>
+      <executions>
+        <execution>
+          <id>copy-dependencies</id>
+          <phase>package</phase>
+          <goals>
+            <goal>copy-dependencies</goal>
+          </goals>
+          <configuration>
+            <outputDirectory>${basedir}/target/lib/</outputDirectory>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+    <plugin>
+      <artifactId>jdeb</artifactId>
+      <groupId>org.vafer</groupId>
+      <version>${jdeb.version}</version>
+      <executions>
+        <execution>
+          <phase>package</phase>
+          <goals>
+            <goal>jdeb</goal>
+          </goals>
+          <configuration>
+            <deb>target/${project.artifactId}_${project.version}.deb</deb>
+            <verbose>true</verbose>
+            <controlDir>${basedir}/src/deb/control</controlDir>
+            <dataSet>
+              <data>
+                <type>file</type>
+                <src>${project.build.directory}/${project.build.finalName}.jar</src>
+                <mapper>
+                  <type>perm</type>
+                  <prefix>/usr/share/arrowhead</prefix>
+                  <user>arrowhead</user>
+                  <filemode>755</filemode>
+                </mapper>
+              </data>
+              <data>
+                <type>link</type>
+                <linkName>/usr/share/arrowhead/${project.artifactId}.jar</linkName>
+                <linkTarget>/usr/share/arrowhead/${project.build.finalName}.jar</linkTarget>
+              </data>
+              <data>
+                <type>file</type>
+                <src>${project.basedir}/src/deb/arrowhead-demo-provider.service</src>
+                <mapper>
+                  <type>perm</type>
+                  <prefix>/etc/systemd/system</prefix>
+                  <filemode>664</filemode>
+                </mapper>
+              </data>
+            </dataSet>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
 </build>
 ```
 
@@ -1178,7 +1169,8 @@ Maintainer: Your Name <your@email.address>
 Homepage: http://www.arrowhead.eu
 Description: Arrowhead Demo Provider
 Distribution: development
-Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common, arrowhead-core-common, arrowhead-demo-common
+Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common,
+         arrowhead-core-common, arrowhead-demo-common
 ```
 
 Note we added `arrowhead-core-common` here, because we will add auto
@@ -1246,7 +1238,8 @@ log4j.appender.DB=org.apache.log4j.jdbc.JDBCAppender
 log4j.appender.DB.URL=jdbc:mysql://127.0.0.1:3306/arrowhead
 log4j.appender.DB.user=arrowhead
 log4j.appender.DB.password=${AH_PASS_DB}
-log4j.appender.DB.sql=INSERT INTO logs(id, date, origin, level, message) VALUES(DEFAULT,'%d{yyyy-MM-dd HH:mm:ss}','%C','%p','%m')
+log4j.appender.DB.sql=INSERT INTO logs(id, date, origin, level, message) \
+                      VALUES(DEFAULT,'%d{yyyy-MM-dd HH:mm:ss}','%C','%p','%m')
 log4j.appender.DB.layout=org.apache.log4j.PatternLayout
 log4j.logger.org.hibernate=fatal
 
@@ -1263,7 +1256,8 @@ log4j.appender.CONSOLE.target=System.err
 log4j.appender.CONSOLE.ImmediateFlush=true
 log4j.appender.CONSOLE.Threshold=debug
 log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
-log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}  %p  %-160m  %c{1}.%M(%F:%L)%n
+log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}  %p  %-160m  \
+                                                %c{1}.%M(%F:%L)%n
 EOF
           chown root:arrowhead ${SYSTEM_DIR}/default.conf
           chmod 640 ${SYSTEM_DIR}/default.conf
