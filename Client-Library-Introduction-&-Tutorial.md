@@ -602,7 +602,7 @@ When publishing event to the event handler core system, you have the option of r
 feedback on the results. To receive those, create a resource class, like in the provider:
 
 ```java
-package eu.arrowhead.client.publisher;
+package eu.arrowhead.demo.publisher;
 
 @Path("publisher")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -620,14 +620,12 @@ public class PublisherResource extends ArrowheadResource {
     return Response.ok().build();
   }
 }
-
 ```
 
-Now this also mean that the main class have to start a web server like
-the provider does:
+Now this also mean that the main class have to start a web server like the provider does:
 
 ```java
-package eu.arrowhead.client.publisher;
+package eu.arrowhead.demo.publisher;
 
 class PublisherMain extends ArrowheadApplication {
   
@@ -679,27 +677,23 @@ class PublisherMain extends ArrowheadApplication {
 
 Notes on the publisher main class:
 
-1. Notice the change of security filter when starting the web server.
-   Currently the Event Handler does not use token/signature security, so
-   we have to reduce the security of the server. You should be careful
-   here if you are creating a combined publisher and provider, as this
-   will also reduce security on your provider. In these cases, you can
-   either create your own security filter (inheriting from
-   `ContainerRequestFilter`, `ArrowheadSecurityFilter` or
-   `ArrowheadTokenSignatureSecurityFilter`, or you can start multiple
-   servers of different ports.
+1. Notice the change of security filter when starting the web server. Currently the Event
+   Handler does not use token/signature security, so we have to reduce the security of the
+   server. You should be careful here if you are creating a combined publisher and provider,
+   as this will also reduce security on your provider. In these cases, you can either create
+   your own security filter (inheriting from `ContainerRequestFilter`,
+   `ArrowheadSecurityFilter` or `ArrowheadTokenSignatureSecurityFilter`, or you can start
+   multiple servers of different ports.
    
-2. Now to send events we need to interact with the event handler, thus
-   we create a client for it.
+2. Now to send events we need to interact with the event handler, thus we create a client
+   for it.
    
-3. For each event we need to describe, who the publisher is and which
-   event type we are sending. Also, for the message used here we need to
-   know if we are in secure mode or not. The two latter we get from the
-   configuration file.
+3. For each event we need to describe, who the publisher is and which event type we are
+   sending. Also, for the message used here we need to know if we are in secure mode or not.
+   The two latter we get from the configuration file.
    
-4. The publishing is encapsulated in a timer task to perform it
-   regularly, and consists of constructing an event and publishing it
-   through the event handler client.
+4. The publishing is encapsulated in a timer task to perform it regularly, and consists of
+   constructing an event and publishing it through the event handler client.
 
 The configuration file contains three new entries:
 
@@ -710,25 +704,24 @@ feedback_uri=publisher/feedback
 event_type=hello
 ```
 
-* `feedback` controls whether the event handler client will send the
-  feedback to our system or not.
+* `feedback` controls whether the event handler client will send the feedback to our system
+  or not.
   
 * `feedback_uri` the path of the feedback service.
   
-* `event_type` describes what type of event our system sends. Note that
-  we explicitly have to obtain and use this value, in contrast to the
-  other values which are implicitly used by the `createFromProperties()`
-  methods. You can also add your own custom parameters to the
-  configuration file, and get them with the primitive get methods from
-  the `ArrowheadProperties` class.
+* `event_type` describes what type of event our system sends. Note that we explicitly have
+  to obtain and use this value, in contrast to the other values which are implicitly used by
+  the `createFromProperties()` methods. You can also add your own custom parameters to the
+  configuration file, and get them with the primitive get methods from the
+  `ArrowheadProperties` class.
 
 ### The Demo Subscriber
 
-Events are pushed to a web service, thus our subscriber also need to
-implement a resource class:
+Events are pushed to a web service, thus our subscriber also need to implement a resource
+class:
 
 ```java
-package eu.arrowhead.client.subscriber;
+package eu.arrowhead.demo.subscriber;
 
 @Path("subscriber")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -746,13 +739,12 @@ public class SubscriberResource extends ArrowheadResource {
     return Response.ok().build();
   }
 }
-
 ```
 
 The main class, which starts the web server for this resource:
 
 ```java
-package eu.arrowhead.client.subscriber;
+package eu.arrowhead.demo.subscriber;
 
 class SubscriberMain extends ArrowheadApplication {
 
@@ -789,19 +781,17 @@ class SubscriberMain extends ArrowheadApplication {
 
 Notes on the subscriber main:
 
-1. Like in the publisher, we have to reduce the security. Again, be
-   aware of this if you are using a building a combined publisher and
-   provider.
+1. Like in the publisher, we have to reduce the security. Again, be aware of this if you are
+   using a building a combined publisher and provider.
    
-2. To subscribe to events we need an event handler client first, and a
-   description of the subscriber.
+2. To subscribe to events we need an event handler client first, and a description of the
+   subscriber.
 
-3. Then we can subscribe to events, notice that we get the type of the
-   configuration file again.
+3. Then we can subscribe to events, notice that we get the type of the configuration file
+   again.
    
-Beside the already introduced properties the configuration file for the
-subscriber contains one new entry, which describes where the event
-handler should send the events:
+Beside the already introduced properties the configuration file for the subscriber contains
+one new entry, which describes where the event handler should send the events:
 
 ```properties
 notify_uri=subscriber/notify
@@ -809,9 +799,8 @@ notify_uri=subscriber/notify
 
 ## Installable Application Systems
 
-To add Debian package generation to your application systems, first add
-a jdeb version property to the properties list in your project
-`pom.xml`:
+To add Debian package generation to your application systems, first add a jdeb version
+property to the properties list in your project `pom.xml`:
 
 ```xml
 <jdeb.version>1.7</jdeb.version>
@@ -819,8 +808,8 @@ a jdeb version property to the properties list in your project
 
 ### Making Demo Common Installable
 
-First we need to make the demo common module installable, so in its
-`pom.xml` add the build section:
+First we need to make the demo common module installable, so in its `pom.xml` add the build
+section:
 
 ```xml
 <build>
@@ -874,15 +863,14 @@ First we need to make the demo common module installable, so in its
 </build>
 ```
 
-1. First `maven-dependency-plugin` copies all our dependencies into the
-   `lib` folder.
+1. First `maven-dependency-plugin` copies all our dependencies into the `lib` folder.
    
-2. Then we use the `jdeb` plugin to generate the install package with
-   the jar file for the demo common module.
+2. Then we use the `jdeb` plugin to generate the install package with the jar file for the
+   demo common module.
    
-Now, in this simplistic demo project we have no additional dependencies.
-However if we had, these could be added by additional data sections. For
-example if we used PostgreSQL in our project:
+Now, in this simplistic demo project we have no additional dependencies. However if we had,
+these could be added by additional data sections. For example if we used PostgreSQL in our
+project:
 
 ```xml
 <data>
@@ -895,12 +883,11 @@ example if we used PostgreSQL in our project:
 </data>
 ```
 
-Note that you should install these under
-`/usr/share/arrowhead/lib/PROJECT_NAME` to avoid conflicts with official
-arrowhead packages and other projects.
+Note that you should install these under `/usr/share/arrowhead/lib/PROJECT_NAME` to avoid
+conflicts with official arrowhead packages and other projects.
 
-Then in the directory `src/deb/control` add four files. First `control`
-(you should change the values were appropriate):
+Then in the directory `src/deb/control` add four files. First `control` (you should change
+the values were appropriate):
 
 ```
 Package: [[name]]
@@ -1019,8 +1006,8 @@ esac
 exit 0
 ```
 
-Now you can run `mvn package` to generate the Debian install package for
-the demo common module.
+Now you can run `mvn package` to generate the Debian install package for the demo common
+module.
 
 ### Making Demo Provider Installable
 
@@ -1115,21 +1102,18 @@ In the `pom.xml` for the application system, add a build section:
 
 Notes on the `pom.xml`:
 
-1. In the section for `maven-jar-plugin` you have to add all the
-   libraries you install as part of your own packages. Otherwise, Java
-   will not be able to find these. Also, remember to set a full
-   reference to the main class.
+1. In the section for `maven-jar-plugin` you have to add all the libraries you install as
+   part of your own packages. Otherwise, Java will not be able to find these. Also, remember
+   to set a full reference to the main class.
 
-2. Again, `maven-dependency-plugin` and `jdeb` is used to generate the
-   package. Note that we add a service file to start and stop the
-   Arrowhead system using systemd. Again, if you have addition
-   dependencies specifically to this application system, you should add
-   them with additional data section, like described under the `pom.xml`
-   for the common module.
+2. Again, `maven-dependency-plugin` and `jdeb` is used to generate the package. Note that we
+   add a service file to start and stop the Arrowhead system using systemd. Again, if you
+   have addition dependencies specifically to this application system, you should add them
+   with additional data section, like described under the `pom.xml` for the common module.
 
-Create the service file `src/deb/arrowhead-demo-provider.service` (if
-you want to install the application system on systems without the core
-systems, you should remove the dependency on the service registry):
+Create the service file `src/deb/arrowhead-demo-provider.service` (if you want to install
+the application system on systems without the core systems, you should remove the dependency
+on the service registry):
 
 ```unit file (systemd)
 [Unit]
@@ -1149,8 +1133,7 @@ Group=arrowhead
 WantedBy=default.target
 ```
 
-Again, in the `src/deb/control` directory, we need five files. First
-`control`:
+Again, in the `src/deb/control` directory, we need five files. First `control`:
 
 ```
 Package: [[name]]
@@ -1166,11 +1149,10 @@ Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common,
          arrowhead-core-common, arrowhead-demo-common
 ```
 
-Note we added `arrowhead-core-common` here, because we will add auto
-generation of the certificate to the installation scripts below. You can
-remove this dependency, but then you also need to remove the generate
-code from the scripts below, and the dependency on the service registry
-in the service file above.
+Note we added `arrowhead-core-common` here, because we will add auto generation of the
+certificate to the installation scripts below. You can remove this dependency, but then you
+also need to remove the generate code from the scripts below, and the dependency on the
+service registry in the service file above.
 
 Then `postinst`:
 
@@ -1273,10 +1255,9 @@ esac
 exit 0
 ```
 
-In `postinst`, we used the scripts from the core system Debian packages
-to automatically generate a new certificate for the provider system. If
-also write a new configuration file if it does not already exist.
-Finally, we also start the new system.
+In `postinst`, we used the scripts from the core system Debian packages to automatically
+generate a new certificate for the provider system. If also write a new configuration file
+if it does not already exist. Finally, we also start the new system.
 
 And `postrm`, where we simply remove what we created:
 
@@ -1367,7 +1348,7 @@ esac
 exit 0
 ```
 
-Making the other demo systems installable should be the same as for the
-provider (with minor modifications).
+Making the other demo systems installable should be the same as for the provider (with minor
+modifications).
 
 ## Multi-lingual Library Specification 
