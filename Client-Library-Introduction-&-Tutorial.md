@@ -1,5 +1,5 @@
-**This document is currently a work-in-progress and thus very incomplete
-and not tested in any way.**
+**This document is currently a work-in-progress and thus is both incomplete and barely
+tested.**
 
 ## Background: Skeletons versus Library
 
@@ -8,25 +8,25 @@ skeletons*. These are stand-alone code examples of how to implement the communic
 the [Arrowhead Core Systems](https://github.com/arrowhead-f/core-java). These skeletons are
 intended to be downloaded and then modified to fit the developers' current project. This
 approach allows for maximum flexibility as the developers can easily modify any part of the
-code. Therefore, the skeletons do not restrict the possibilities in any way.
+code.
 
-However, using skeletons also come at a cost, as these developers make copies of the
-skeletons for every new application system made. Numerous cases of code duplication is left
-in their wake, and as any good practices in software development will state, code
-duplication is bad - or at the very least a bad smell. One of the more notable reasons being
-the issue of handling bugs. For example, if we say that serious security one were to be
-found in these skeletons, hundreds of application systems will have to be manually updated
-to fix it - most likely leaving Arrowhead in a state where many application systems have not
-been updated thus will have the security issue.
+However, using skeletons also come at a cost. The skeletons are essentially copied for every
+new application system made. The developers therefore leave numerous cases of code
+duplication in their wake. As any good practices in software development will state, code
+duplication is generally bad - or at the very least a bad smell. One of the more notable
+reasons being the issue of handling bugs. For example, if we say that serious security one
+were to be found in these skeletons, hundreds of application systems will have to be
+manually updated to fix it - most likely leaving Arrowhead in a state where many application
+systems have not been updated thus will have the security issue.
 
 The *client library* is an alternative to the skeletons, proposed to reduce code
 duplication, make it easier to implement application systems, and allow the consortium to
 update the client code without requiring any actions by the application system developers
 (well, in some cases). Where skeletons are code that are downloaded and modified, libraries
-are _not_ modified by the application system developers. They can therefore be distributed
-in a binary format and linked dynamically at runtime. As a result a library can be updated
-without any modification to application system, as long as the API is either left intact or
-backward compatible.
+are *not* modified by the application system developers. They can therefore be distributed
+in a binary format and linked dynamically at runtime. As a result, the library can be
+updated without any modification to the application systems, as long as the API is either
+left intact or backward compatible.
  
 On the plus side, a library reduces code duplication, but it also introduces a bit of
 rigidity. Where code can easily be modified in a skeleton, a library would have to
@@ -36,13 +36,13 @@ inherit (and thereby override methods) or supply listeners to modify behaviour.
 The client library described below have been designed to simplify the develop of application
 systems, yet make it clear for the developers when they are communicating with an Arrowhead
 Core System - and which one. It will therefore contain a number of classes with names ending
-in with Client, like the OrchestrationClient. These emphasises the communication with a core
-system and let the developer apply generic Arrowhead theory, which states that a consumer
-should look up the provider using the Orchestration core system. The library has also been
-designed to support a wide range of different use cases, letting the application system
-developers tailor its behaviour to their needs. However, it has only been tested on a very
-few limited use cases so far, and thus please do not hesitate to report missing features or
-inconveniences, for example through
+in with *Client*, like the `OrchestrationClient`. These emphasises the communication with a
+core system and let the developer apply generic Arrowhead theory, which states that a
+consumer should look up the provider using the Orchestration core system. The library has
+also been designed to support a wide range of different use cases, letting the application
+system developers tailor its behaviour to their needs. However, it has only been tested on a
+very few limited use cases so far, and thus please do not hesitate to report missing
+features or inconveniences, for example through
 [GitHub issues](https://github.com/arrowhead-f/client-java/issues).
 
 ## Development Repository and Branches
@@ -102,7 +102,7 @@ The packages can be found inside the `target` folder. Note, that this will gener
 package is the same as generated for the core systems (assuming you used the
 [feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common) branch), and
 thus is only required for systems not already having the core systems installed. Clients,
-build with this client library, should work against all (recent) branches of the core
+built with this client library, should work against all (recent) branches of the core
 systems, you will only need the
 [feature/common](https://github.com/arrowhead-f/core-java/tree/feature/common) branch to
 install core and client systems side-by-side.
@@ -115,9 +115,12 @@ dpkg -i arrowhead-client-common_*.deb arrowhead-common_*.deb
 ## The Demo Project
 
 To illustrate the basic use of the Client Library, we can redo the four skeleton examples.
-Note that code shown below is modified versions of those in the in Client repository. Also,
-for simplicity I will skip the import lines, but they should be pretty straight forward to
-add. Let us call this project for "Demo", and make a parent `pom.xml` for it:
+For simplicity I will skip the import lines, but they should be pretty straight forward to
+add. The full example is available in the System of System repository under the
+[feature/refactored](https://github.com/arrowhead-f/sos-examples/tree/feature/refactored)
+branch.
+
+Let us call this project for "Demo", and make a parent `pom.xml` for it:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -242,8 +245,7 @@ public class Temperature {
 ### The Demo Provider
 
 Moving ahead to our first Application system, we first have to define the `pom.xml` for it.
-Here we add dependencies for the client library and the demo common library that we just
-created:
+This should refer to client library and the demo common library as dependencies:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -275,7 +277,7 @@ created:
 ```
 
 A provider basically consists of two classes, a main class and a resource class. The
-resource class defines our webservice and should be quiet familiar if you are experienced
+resource class defines the webservice and should be quiet familiar if you are experienced
 with java webservices:
 
 ```java
@@ -299,7 +301,7 @@ public class TemperatureResource extends ArrowheadResource {
 
 Notes:
 
-1. We need to extend `ArrowheadResource` and provide a matching constructor, passing the
+1. It should extend `ArrowheadResource` and provide a matching constructor, passing the
    arguments along. While we are not using any of this functionality in this simple example,
    it is useful for more complicated systems as it allows us to consume services and perform
    other more complicated tasks in our provider.
@@ -367,18 +369,18 @@ Notes:
    2. Create and start the HTTP server, again we use the `createFromProperties()` method,
       add our temperature resource class, and add the package containing the model classes.
       
-   3. Finally, we register our new provider in the Service Registry, by constructing a
+   3. Finally, our new provider is registered in the Service Registry, by constructing a
       client to it and calling `register()` with the Entry for our system. Everything
       created from the data in the configuration file.
 
 4. Implement the `onStop()` method. No need to do anything here. Classes inheriting from
    `ArrowheadServer` will have their `onStop()` methods called automatically. This includes
-   the `ArrowheadGrizzlyHttpServer` instance we just started, as it inherits from
-   `ArrowheadServer` also. However, if we started something not from the client library, we
-   should stop it here.
+   the `ArrowheadGrizzlyHttpServer` instance we just started, as it also inherits from
+   `ArrowheadServer`. However, if we started something not from the client library, it
+   should be stopped here.
 
 5. Finally, we add a main method for creating the application and calling `start()`, which
-   is an inherited method from `ArrowheadApplication`
+   is an inherited method from `ArrowheadApplication`.
 
 The configuration file `default.conf`, from which the create methods fetches the
 information:
@@ -548,22 +550,22 @@ class ConsumerMain extends ArrowheadApplication {
 
 2. In the `onStart()` method:
 
-   1. Again we need a security context.
+   1. Again, a security context is needed.
    
    2. For the service request form, we need a `ArrowheadSystem` describing the requester.
-      Again, we can use the `createFromProperties()` method to create this from the
-      properties file.
+      Again, the `createFromProperties()` method is used to create this from the properties
+      file.
       
-   3. The `ServiceRequestForm` is building using the builder pattern, you should check the
+   3. The `ServiceRequestForm` is built using the builder pattern, you should check the
       documentation on orchestration system for the details on the flags.
       
-   4. We need to send this request to the orchestration system, thus we build a client for
+   4. This request should be sent to the orchestration system, thus we create a client for
       it.
       
-   5. Now, the tricky part is that a local clouds are dynamic, thus application systems may
-      join, leave, and be replaced by others over time. We can therefore not rely on just
-      doing orchestration once, which is why we have to select an orchestration strategy.
-      Currently, there's three to choose from:
+   5. Now, the tricky part. Local clouds are dynamic, thus application systems may join,
+      leave, and be replaced by others over time. We can therefore not rely on an
+      orchestration response for all eternity. Currently, we have three orchestration
+      strategies to choose from:
       
       * `OrchestrationStrategy.Never`: Will never do orchestration, you have to provide
         details of the service manually. This is mostly used within the core system clients.
@@ -578,13 +580,14 @@ class ConsumerMain extends ArrowheadApplication {
         
       * Ideally, there should also be an on demand strategy that will only do orchestration
         on outdated tokens and when a service does not respond. If you create one, please
-        submit it so we can include it in the Client Library.
+        submit it so we can include it.
         
    6. To create requests, we create a HTTP client for the temperature service using the
       orchestration strategy and security context.
       
    7. Now we create a timer task, that regularly performs a GET request against using this
-      client and prints the temperature into the log.
+      client and prints the temperature into the log. Note that since we picked the always
+      strategy, the orchestration is automatically performed during the call to `request()`.
 
 3. The `onStop()`and `main` methods are also the same as in the provider.
 
@@ -682,15 +685,15 @@ Notes on the publisher main class:
    server. You should be careful here if you are creating a combined publisher and provider,
    as this will also reduce security on your provider. In these cases, you can either create
    your own security filter (inheriting from `ContainerRequestFilter`,
-   `ArrowheadSecurityFilter` or `ArrowheadTokenSignatureSecurityFilter`, or you can start
-   multiple servers of different ports.
+   `ArrowheadSecurityFilter` or `ArrowheadTokenSignatureSecurityFilter`), or you can start
+   multiple servers on different ports.
    
-2. Now to send events we need to interact with the event handler, thus we create a client
+2. Now, sending events requires interaction with the event handler, thus we create a client
    for it.
    
 3. For each event we need to describe, who the publisher is and which event type we are
-   sending. Also, for the message used here we need to know if we are in secure mode or not.
-   The two latter we get from the configuration file.
+   sending. Also, for this scenario we need to know if the system is started in secure mode
+   or not. The two latter we get directly as values from the configuration file.
    
 4. The publishing is encapsulated in a timer task to perform it regularly, and consists of
    constructing an event and publishing it through the event handler client.
@@ -782,16 +785,16 @@ class SubscriberMain extends ArrowheadApplication {
 Notes on the subscriber main:
 
 1. Like in the publisher, we have to reduce the security. Again, be aware of this if you are
-   using a building a combined publisher and provider.
+   building a combined publisher and provider.
    
-2. To subscribe to events we need an event handler client first, and a description of the
+2. To subscribe to events, we need an event handler client first, and a description of the
    subscriber.
 
-3. Then we can subscribe to events, notice that we get the type of the configuration file
+3. Then we can subscribe to events, notice that we get the type from the configuration file
    again.
    
-Beside the already introduced properties the configuration file for the subscriber contains
-one new entry, which describes where the event handler should send the events:
+Besides the already introduced properties, the configuration file for the subscriber
+contains one new entry, which describes where the event handler should send the events:
 
 ```properties
 notify_uri=subscriber/notify
@@ -808,7 +811,7 @@ property to the properties list in your project `pom.xml`:
 
 ### Making Demo Common Installable
 
-First we need to make the demo common module installable, so in its `pom.xml` add the build
+First, we need to make the demo common module installable, so in its `pom.xml` add the build
 section:
 
 ```xml
@@ -886,7 +889,7 @@ project:
 Note that you should install these under `/usr/share/arrowhead/lib/PROJECT_NAME` to avoid
 conflicts with official arrowhead packages and other projects.
 
-Then in the directory `src/deb/control` add four files. First `control` (you should change
+Then, in the directory `src/deb/control` add four files. First `control` (you should change
 the values were appropriate):
 
 ```
@@ -1256,7 +1259,7 @@ exit 0
 ```
 
 In `postinst`, we used the scripts from the core system Debian packages to automatically
-generate a new certificate for the provider system. If also write a new configuration file
+generate a new certificate for the provider system. It also writes a new configuration file,
 if it does not already exist. Finally, we also start the new system.
 
 And `postrm`, where we simply remove what we created:
@@ -1350,5 +1353,3 @@ exit 0
 
 Making the other demo systems installable should be the same as for the provider (with minor
 modifications).
-
-## Multi-lingual Library Specification 
