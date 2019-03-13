@@ -395,7 +395,7 @@ port=8461
 secure=true
 
 # System registry entry parameters
-system_name=provider-demo
+system_name=client-demo-provider
 service_name=temperature
 service_uri=temperature
 interfaces=JSON, XML
@@ -403,7 +403,7 @@ service_metadata=unit-celsius
 
 # Key and trust stores
 auth_pub=authorization.pub
-keystore=provider-client-demo.p12
+keystore=client-demo-provider.p12
 keystorepass=123456
 truststore=truststore.p12
 truststorepass=123456
@@ -1027,7 +1027,7 @@ In the `pom.xml` for the application system, add a build section:
         <archive>
           <manifestEntries>
             <Class-Path>
-              lib/demo/arrowhead-demo-common-${project.version}.jar
+              lib/demo/client-demo-common-${project.version}.jar
             </Class-Path>
           </manifestEntries>
           <manifest>
@@ -1087,7 +1087,7 @@ In the `pom.xml` for the application system, add a build section:
               </data>
               <data>
                 <type>file</type>
-                <src>${project.basedir}/src/deb/arrowhead-demo-provider.service</src>
+                <src>${project.basedir}/src/deb/client-demo-provider.service</src>
                 <mapper>
                   <type>perm</type>
                   <prefix>/etc/systemd/system</prefix>
@@ -1114,19 +1114,19 @@ Notes on the `pom.xml`:
    have addition dependencies specifically to this application system, you should add them
    with additional data section, like described under the `pom.xml` for the common module.
 
-Create the service file `src/deb/arrowhead-demo-provider.service` (if you want to install
+Create the service file `src/deb/client-demo-provider.service` (if you want to install
 the application system on systems without the core systems, you should remove the dependency
 on the service registry):
 
 ```unit file (systemd)
 [Unit]
-Description=arrowhead-demo-provider
+Description=client-demo-provider
 After=network.target arrowhead-serviceregistry-sql.service
 Requires=arrowhead-serviceregistry-sql.service
 
 [Service]
-WorkingDirectory=/etc/arrowhead/systems/demo-provider
-ExecStart=/usr/bin/java -jar /usr/share/arrowhead/arrowhead-demo-provider.jar -d -daemon
+WorkingDirectory=/etc/arrowhead/systems/client-demo-provider
+ExecStart=/usr/bin/java -jar /usr/share/arrowhead/client-demo-provider.jar -d -daemon
 TimeoutStopSec=5
 Type=simple
 User=arrowhead
@@ -1149,7 +1149,7 @@ Homepage: http://www.arrowhead.eu
 Description: Arrowhead Demo Provider
 Distribution: development
 Depends: java-runtime-headless, arrowhead-common, arrowhead-client-common,
-         arrowhead-core-common, arrowhead-demo-common
+         arrowhead-core-common, client-demo-common
 ```
 
 Note we added `arrowhead-core-common` here, because we will add auto generation of the
@@ -1166,8 +1166,8 @@ set -e
 
 . /usr/share/debconf/confmodule
 
-SYSTEM_NAME="demo-provider"
-PKG_NAME="arrowhead-demo-provider"
+SYSTEM_NAME="client-demo-provider"
+PKG_NAME="client-demo-provider"
 
 case "$1" in
     configure)
@@ -1192,7 +1192,7 @@ port=8461
 secure=true
 
 # System registry entry parameters
-system_name=provider-demo
+system_name=client-demo-provider
 service_name=temperature
 service_uri=temperature
 interfaces=JSON, XML
@@ -1271,7 +1271,7 @@ set -e
 
 . /usr/share/debconf/confmodule
 
-SYSTEM_NAME="demo-provider"
+SYSTEM_NAME="client-demo-provider"
 
 case "$1" in
     purge)
@@ -1329,7 +1329,7 @@ Finally `prerm`, where we only stop the system before uninstalling it:
 
 set -e
 
-PKG_NAME="arrowhead-demo-provider"
+PKG_NAME="client-demo-provider"
 
 case "$1" in
     remove)
