@@ -505,7 +505,7 @@ class ConsumerMain extends ArrowheadApplication {
         
         final ArrowheadSystem me = ArrowheadSystem.createFromProperties();
         final ServiceRequestForm srf = new ServiceRequestForm.Builder(me)
-            .requestedService("temperature", "json", getProps().isSecure())
+            .requestedService(getProps().getServiceName(), "json", getProps().isSecure())
             .metadata(ServiceMetadata.Keys.UNIT, "celsius")
             .flag(OrchestrationFlags.Flags.OVERRIDE_STORE, true)
             .flag(OrchestrationFlags.Flags.PING_PROVIDERS, false)
@@ -557,7 +557,8 @@ class ConsumerMain extends ArrowheadApplication {
       file.
       
    3. The `ServiceRequestForm` is built using the builder pattern, you should check the
-      documentation on orchestration system for the details on the flags.
+      documentation on orchestration system for the details on the flags. We get the service
+      name from the properties file.
       
    4. This request should be sent to the orchestration system, thus we create a client for
       it.
