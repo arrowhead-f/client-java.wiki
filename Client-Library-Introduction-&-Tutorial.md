@@ -414,15 +414,6 @@ keypass=123456
 #eh_address=0.0.0.0
 #ca_address=0.0.0.0
 #orch_address=0.0.0.0
-
-# Logging parameters
-#log4j.rootLogger=INFO, CONSOLE
-#log4j.appender.CONSOLE=org.apache.log4j.ConsoleAppender
-#log4j.appender.CONSOLE.target=System.err
-#log4j.appender.CONSOLE.ImmediateFlush=true
-#log4j.appender.CONSOLE.Threshold=debug
-#log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
-#log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %l, %p, %m%n
 ```
 
 The configuration file is essentially a Java properties file with a list of key/value pairs.
@@ -439,7 +430,6 @@ settings above:
 * `auth_pub`, `keystore`, `truststore`: Keys and truststore for secure mode.
 * `keystorepass`, `truststorepass`, `keypass`: Passwords for keys and truststore.
 * `sr_address`, `eh_address`, `ca_address`, `orch_address`: Addresses of the core systems.
-* `log4j.*`: Logging parameters.
 
 Note that you can create a file `app.conf` beside `default.conf` to override values in the
 latter. This is useful for avoiding passwords and other system specific values inversion
@@ -1127,7 +1117,9 @@ Requires=arrowhead-serviceregistry-sql.service
 
 [Service]
 WorkingDirectory=/etc/arrowhead/systems/client-demo-provider
-ExecStart=/usr/bin/java -jar /usr/share/arrowhead/client-demo-provider.jar -d -daemon
+ExecStart=/usr/bin/java -Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager \
+                        -Dlog4j.configurationFile=log4j2.properties \
+                        -jar /usr/share/arrowhead/client-demo-provider.jar -d -daemon
 TimeoutStopSec=5
 Type=simple
 User=arrowhead
@@ -1209,37 +1201,72 @@ keypass=${AH_PASS_CERT}
 #eh_address=0.0.0.0
 #ca_address=0.0.0.0
 #orch_address=0.0.0.0
-
-# Logging parameters
-log4j.rootLogger=INFO, DB, FILE, CONSOLE
-
-log4j.appender.DB=org.apache.log4j.jdbc.JDBCAppender
-log4j.appender.DB.URL=jdbc:mysql://127.0.0.1:3306/arrowhead
-log4j.appender.DB.user=arrowhead
-log4j.appender.DB.password=${AH_PASS_DB}
-log4j.appender.DB.sql=INSERT INTO logs(id, date, origin, level, message) \
-                      VALUES(DEFAULT,'%d{yyyy-MM-dd HH:mm:ss}','%C','%p','%m')
-log4j.appender.DB.layout=org.apache.log4j.PatternLayout
-log4j.logger.org.hibernate=fatal
-
-log4j.appender.FILE=org.apache.log4j.FileAppender
-log4j.appender.FILE.File=/var/log/arrowhead/${SYSTEM_NAME}.log
-log4j.appender.FILE.ImmediateFlush=true
-log4j.appender.FILE.Threshold=debug
-log4j.appender.FILE.Append=false
-log4j.appender.FILE.layout=org.apache.log4j.PatternLayout
-log4j.appender.FILE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}, %C, %p, %m%n
-
-log4j.appender.CONSOLE=org.apache.log4j.ConsoleAppender
-log4j.appender.CONSOLE.target=System.err
-log4j.appender.CONSOLE.ImmediateFlush=true
-log4j.appender.CONSOLE.Threshold=debug
-log4j.appender.CONSOLE.layout=org.apache.log4j.PatternLayout
-log4j.appender.CONSOLE.layout.conversionPattern=%d{yyyy-MM-dd HH:mm:ss}  %p  %-160m  \
-                                                %c{1}.%M(%F:%L)%n
 EOF
           chown root:arrowhead ${SYSTEM_DIR}/default.conf
           chmod 640 ${SYSTEM_DIR}/default.conf
+        fi
+        
+        if [ ! -f "${SYSTEM_DIR}/log4j2.properties" ]; then
+            /bin/cat <<EOF >${SYSTEM_DIR}/log4j2.properties
+status=error
+name=PropertiesConfig
+
+filters=threshold
+
+filter.threshold.type=ThresholdFilter
+filter.threshold.level=info
+
+appenders=console,file,db
+
+appender.console.type=Console
+appender.console.name=STDOUT
+appender.console.layout.type=PatternLayout
+appender.console.layout.pattern=%d{yyyy-MM-dd HH:mm:ss}  %p  %-160m  %c{1}.%M(%F:%L)%n
+
+appender.file.type = File
+appender.file.name = LOGFILE
+appender.file.fileName=/var/log/arrowhead/service_registry_sql.log
+appender.file.layout.type=PatternLayout
+appender.file.layout.pattern=%d{yyyy-MM-dd HH:mm:ss}, %C, %p, %m%n
+appender.file.append=false
+appender.file.immediateFlush=true
+
+appender.db.type = JDBC
+appender.db.name = DB
+appender.db.connectionSource.type= DriverManager
+appender.db.connectionSource.connectionString = jdbc:mysql://127.0.0.1:3306/arrowhead
+appender.db.connectionSource.username=arrowhead
+appender.db.connectionSource.password=${AH_PASS_DB}
+appender.db.tableName = logs
+
+appender.db.columnConfigs[0].type = Column
+appender.db.columnConfigs[0].name = date
+appender.db.columnConfigs[0].pattern=%d{yyyy-MM-dd HH:mm:ss}
+appender.db.columnConfigs[0].isUnicode =false
+
+appender.db.columnConfigs[2].type = Column
+appender.db.columnConfigs[2].name = origin
+appender.db.columnConfigs[2].pattern=%C
+appender.db.columnConfigs[2].isUnicode =false
+
+appender.db.columnConfigs[3].type = Column
+appender.db.columnConfigs[3].name = level
+appender.db.columnConfigs[3].pattern=%p
+appender.db.columnConfigs[3].isUnicode =false
+
+appender.db.columnConfigs[4].type = Column
+appender.db.columnConfigs[4].name = message
+appender.db.columnConfigs[4].pattern=%m
+appender.db.columnConfigs[4].isUnicode =false
+
+rootLogger.level=info
+rootLogger.appenderRefs=stdout,file,db
+rootLogger.appenderRef.stdout.ref=STDOUT
+rootLogger.appenderRef.file.ref=LOGFILE
+rootLogger.appenderRef.db.ref=DB
+EOF
+            chown root:arrowhead ${SYSTEM_DIR}/log4j2.properties
+            chmod 640 ${SYSTEM_DIR}/log4j2.properties
         fi
 
         echo "Restarting ${PKG_NAME}..." >&2
@@ -1283,6 +1310,7 @@ case "$1" in
         rm -f \
             /var/log/arrowhead/${SYSTEM_NAME}.log \
             ${SYSTEM_DIR}/default.conf \
+            ${SYSTEM_DIR}/log4j2.properties \
             ${SYSTEM_DIR}/authorization.pub \
             ${SYSTEM_DIR}/${SYSTEM_NAME}.p12
         rmdir ${SYSTEM_DIR} 2>/dev/null || true
