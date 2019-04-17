@@ -132,7 +132,7 @@ Let us call this project for "Demo", and make a parent `pom.xml` for it:
 
   <groupId>eu.arrowhead</groupId>
   <artifactId>demo</artifactId>
-  <version>4.1.2-SNAPSHOT</version>
+  <version>4.1.3-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <modules>
@@ -148,7 +148,7 @@ Let us call this project for "Demo", and make a parent `pom.xml` for it:
     <mvn.compile.target>1.8</mvn.compile.target>
     <maven.jar.version>3.1.1</maven.jar.version>
     <maven.dependency.version>3.1.1</maven.dependency.version>
-    <arrowhead.version>4.1.2-SNAPSHOT</arrowhead.version>
+    <arrowhead.version>4.1.3-SNAPSHOT</arrowhead.version>
   </properties>
 
   <dependencyManagement>
@@ -197,7 +197,7 @@ communication. The `pom.xml` file is pretty straight forward:
   <parent>
     <artifactId>demo</artifactId>
     <groupId>eu.arrowhead</groupId>
-    <version>4.1.2-SNAPSHOT</version>
+    <version>4.1.3-SNAPSHOT</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
 
@@ -256,7 +256,7 @@ This should refer to client library and the demo common library as dependencies:
   <parent>
     <artifactId>demo</artifactId>
     <groupId>eu.arrowhead</groupId>
-    <version>4.1.2-SNAPSHOT</version>
+    <version>4.1.3-SNAPSHOT</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
 
@@ -457,7 +457,7 @@ The `pom.xml`for the consumer is essentially the same as for the provider:
   <parent>
     <artifactId>demo</artifactId>
     <groupId>eu.arrowhead</groupId>
-    <version>4.1.2-SNAPSHOT</version>
+    <version>4.1.3-SNAPSHOT</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
 
