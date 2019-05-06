@@ -1,0 +1,32 @@
+@startuml
+
+package "Arrowhead Framework" as arrowhead_f {
+
+  [Common] as common
+
+  package "Core" {
+    [Core Common] as core_common
+    common <-- core_common
+    core_common <-- [Authorization]
+    [...] as dots1
+    core_common <-- dots1
+    core_common <-- [Service Registry]
+  }
+
+  package "Client" {
+    [Client Common] as client_common
+    common <-- client_common
+  }
+
+}
+
+package "Arrowhead Implementor" as arrowhead_i {
+  [System] as system
+  [...] as dots2
+  client_common <-- system
+  client_common <-- dots2
+}
+
+dots1 <-[hidden]- system
+
+@enduml
