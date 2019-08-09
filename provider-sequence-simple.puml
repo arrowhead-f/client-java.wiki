@@ -1,0 +1,40 @@
+@startuml
+participant "ProviderMain" as provider
+participant "Client Library" as library
+collections "Arrowhead Cloud" as cloud
+
+-> provider: start()
+activate provider
+provider -> provider: onStart()
+activate provider
+
+provider -> library: create security context
+
+provider -> library: create Arrowhead HTTP Server
+provider -> library: configure Arrowhead HTTP Server
+provider -> library: start Arrowhead HTTP Server
+
+provider -> library: create Service Registry client
+provider -> library: register service
+library -> cloud: Register service
+
+loop on every request
+  cloud -> library: Request
+  activate library
+  library -> provider: request
+  activate provider
+  library <-- provider: response
+  deactivate provider
+  cloud <-- library: Response
+  deactivate library
+end
+
+provider <-- provider
+deactivate provider
+provider -> provider: onStop()
+activate provider
+provider <-- provider
+deactivate provider
+<-- provider
+deactivate provider
+@enduml
