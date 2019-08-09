@@ -1,0 +1,40 @@
+@startuml
+participant "consumer:ConsumerMain" as consumer
+participant "Client Library" as library
+collections "Arrowhead Cloud" as cloud
+
+-> consumer: start()
+activate consumer
+consumer -> consumer: onStart()
+activate consumer
+
+consumer -> library: create security context
+consumer -> library: create Arrowhead system (me)
+consumer -> library: create service request form builder
+
+consumer -> library: configure service request form builder
+consumer -> library: build service request form
+
+consumer -> library: create orchestration client
+consumer -> library: create orchestration strategy
+consumer -> library: create http client
+
+loop every 8th second
+  consumer -> library: send request
+  activate library
+  library -> cloud: Orchestration
+  library -> cloud: Request
+  consumer <-- library: response
+  deactivate library
+  consumer -> library: read entity
+end
+
+consumer <-- consumer
+deactivate consumer
+consumer -> consumer: onStop()
+activate consumer
+consumer <-- consumer
+deactivate consumer
+<-- consumer
+deactivate consumer
+@enduml

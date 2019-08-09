@@ -1,0 +1,80 @@
+@startuml
+participant "main()" as main
+participant "consumer:ConsumerMain" as consumer
+
+box "Client Library (Internal calls omitted)"
+participant "context\n:Arrowhead\nSecurityContext" as context
+participant "me\n:ArrowheadSystem" as me
+participant "builder\n:ServiceRequestForm\n.Builder" as srf_builder
+participant "srf\n:ServiceRequestForm" as srf
+participant "orch\n:OrchestrationClient" as orch
+participant "strategy\n:OrchestrationStrategy.Always" as strategy
+participant "client\n:HttpClient" as client
+participant "response\n:Response" as response
+participant "orch_response\n:OrchestrationResponse" as orch_response
+end box
+
+collections "Arrowhead Cloud" as cloud
+
+-> main
+activate main
+main -> consumer **: new
+main -> consumer: start()
+activate consumer
+consumer -> consumer: onStart()
+activate consumer
+
+consumer -> context **: createFromProperties()
+consumer -> me **: createFromProperties()
+consumer -> srf_builder **: new (me)
+
+consumer -> srf_builder: requestedService()
+consumer -> srf_builder: flag()
+consumer -> srf_builder: flag()
+consumer -> srf_builder: flag()
+consumer -> srf_builder: flag()
+consumer -> srf_builder: build()
+activate srf_builder
+srf_builder -> srf **: new
+consumer <-- srf_builder: srf
+deactivate srf_builder
+
+consumer -> orch **: createFromProperties(context)
+consumer -> strategy **: new (orch, srf)
+consumer -> client **: new (strategy, context)
+
+loop every 8th second
+  consumer -> client: request()
+  activate client
+  client -> strategy: request()
+  activate strategy
+  strategy -> orch: request(srf)
+  activate orch
+  orch -> cloud: Orchestration
+  orch -> orch_response **: new
+  strategy <-- orch: orch_response
+  deactivate orch
+  strategy -> client: send()
+  activate client
+  client -> cloud: Request
+  client -> response **: new
+  strategy <-- client : response
+  deactivate client
+  strategy --> client: response
+  deactivate strategy
+  consumer <-- client: response
+  deactivate client
+  consumer -> response: readEntity()
+end
+
+consumer <-- consumer
+deactivate consumer
+consumer -> consumer: onStop()
+activate consumer
+consumer <-- consumer
+deactivate consumer
+main <-- consumer
+deactivate consumer
+<-- main
+deactivate main
+@enduml
